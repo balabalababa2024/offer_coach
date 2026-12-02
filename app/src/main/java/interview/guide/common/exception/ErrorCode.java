@@ -80,7 +80,19 @@ public enum ErrorCode {
     MODULE_NOT_FOUND(11008, "模块不存在"),
     VOICE_CONFIG_READ_FAILED(11009, "读取语音服务配置失败"),
     VOICE_CONFIG_WRITE_FAILED(11010, "写入语音服务配置失败"),
-    VOICE_CONFIG_TEST_FAILED(11011, "语音服务连通性测试失败");
+    VOICE_CONFIG_TEST_FAILED(11011, "语音服务连通性测试失败"),
+
+    // ========== 用户认证模块错误 12xxx ==========
+    USER_NOT_FOUND(12001, "用户不存在"),
+    USER_ALREADY_EXISTS(12002, "用户已存在（邮箱或用户名重复）"),
+    USER_PASSWORD_INVALID(12003, "密码错误"),
+    USER_PASSWORD_TOO_WEAK(12004, "密码强度不足（至少 8 位，含大小写和数字）"),
+    USER_DISABLED(12005, "账户已禁用"),
+    AUTH_TOKEN_INVALID(12006, "无效的认证令牌"),
+    AUTH_TOKEN_EXPIRED(12007, "认证令牌已过期"),
+    AUTH_TOKEN_MISSING(12008, "缺少认证令牌"),
+    AUTH_ROLE_INSUFFICIENT(12009, "权限不足"),
+    OWNERSHIP_MISMATCH(12010, "无权访问他人的数据");
 
     private final Integer code;
     private final String message;

@@ -70,11 +70,10 @@ public interface ResumeMapper {
     // ========== ResumeDetailDTO 映射 ==========
 
     /**
-     * ResumeEntity 转换为 ResumeDetailDTO（不含 analyses 和 interviews）
+     * ResumeEntity 转换为 ResumeDetailDTO（不含 analyses）
      */
     @Mapping(target = "filename", source = "originalFilename")
     @Mapping(target = "analyses", ignore = true)
-    @Mapping(target = "interviews", ignore = true)
     ResumeDetailDTO toDetailDTOBasic(ResumeEntity entity);
 
     // ========== AnalysisHistoryDTO 映射 ==========

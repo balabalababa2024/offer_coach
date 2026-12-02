@@ -52,10 +52,29 @@ export interface VoiceEvaluationDetail {
   sessionId: number;
   totalQuestions: number;
   overallScore: number;
+  behaviorScore?: number;
+  finalScore?: number;
+  proctorEventCount?: number;
+  proctoringApplied?: boolean;
   overallFeedback: string;
   strengths: string[];
   improvements: string[];
   answers: VoiceAnswerDetail[];
+}
+
+export interface ProctorEvent {
+  id: number;
+  eventType: string;
+  startedAt: string;
+  durationMs: number;
+  confidence?: number | null;
+  snapshotAvailable: boolean;
+}
+
+export interface ConsentInfo {
+  type: string;
+  version: string;
+  consentedAt: string;
 }
 
 /**
@@ -238,6 +257,32 @@ export const voiceInterviewApi = {
    */
   async deleteSession(sessionId: number): Promise<void> {
     return request.delete(`/api/voice-interview/sessions/${sessionId}`);
+  },
+
+  /**
+   * 上报摄像头监考事件（可带抓拍）
+   */
+  async recordProctorEvent(sessionId: number, formData: FormData): Promise<ProctorEvent> {
+    return request.post<ProctorEvent>(
+      `/api/voice-interview/sessions/${sessionId}/proctor-events`,
+      formData
+    );
+  },
+
+  async listProctorEvents(sessionId: number): Promise<ProctorEvent[]> {
+    return request.get<ProctorEvent[]>(
+      `/api/voice-interview/sessions/${sessionId}/proctor-events`
+    );
+  },
+
+  async recordConsent(type: string, version: string): Promise<void> {
+    return request.post<void>('/api/voice-interview/consent', { type, version });
+  },
+
+  async getConsent(type: string): Promise<ConsentInfo | null> {
+    return request.get<ConsentInfo | null>(
+      `/api/voice-interview/consent?type=${encodeURIComponent(type)}`
+    );
   },
 
 };

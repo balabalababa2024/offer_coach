@@ -33,7 +33,7 @@ export default function UploadPage({ onUploadComplete }: UploadPageProps) {
 
   return (
     <FileUploadCard
-      title="开始您的 AI 模拟面试"
+      title="开始您的 AI 语音面试"
       subtitle="上传 PDF 或 Word 简历，AI 将为您定制专属面试方案"
       accept=".pdf,.doc,.docx,.txt"
       formatHint="支持 PDF, DOCX, TXT"

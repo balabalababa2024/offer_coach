@@ -550,7 +550,7 @@ export default function SettingsPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-800 dark:text-white">系统设置</h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-0.5 text-sm">管理聊天模型、向量模型和模块配置</p>
+            <p className="text-slate-500 dark:text-slate-400 mt-0.5 text-sm">管理聊天模型和语音服务</p>
           </div>
         </div>
       </div>
@@ -692,7 +692,7 @@ export default function SettingsPage() {
                         <button
                           onClick={() => handleTest(provider.id)}
                           disabled={testingId === provider.id}
-                          className={`${ACTION_BUTTON_CLASS} text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20`}
+                          className={`${ACTION_BUTTON_CLASS} text-primary-600 hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-primary-900/20`}
                           title="测试连接"
                         >
                           {testingId === provider.id
@@ -802,7 +802,7 @@ export default function SettingsPage() {
                         <button
                           onClick={handleTestAsr}
                           disabled={testingAsr}
-                          className={`${ACTION_BUTTON_CLASS} text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20`}
+                          className={`${ACTION_BUTTON_CLASS} text-primary-600 hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-primary-900/20`}
                         >
                           {testingAsr
                             ? <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -33,6 +35,28 @@ public class GlobalExceptionHandler {
     public Result<Void> handleBusinessException(BusinessException e) {
         log.warn("业务异常: code={}, message={}", e.getCode(), e.getMessage());
         return Result.error(e.getCode(), e.getMessage());
+    }
+
+    /**
+     * 处理 Spring Security 认证异常（未登录 / 令牌无效 / 过期等）
+     * 注意：JwtAuthenticationFilter 里的 BusinessException 会被 handleBusinessException 捕获，
+     * 这里处理的是 Spring Security 框架在 authorizeHttpRequests 阶段抛出的异常。
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    @ResponseStatus(HttpStatus.OK)
+    public Result<Void> handleAuthenticationException(AuthenticationException e) {
+        log.warn("认证异常: {}", e.getMessage());
+        return Result.error(ErrorCode.UNAUTHORIZED, "未登录或令牌无效");
+    }
+
+    /**
+     * 处理 Spring Security 授权异常（登录了但没权限）
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.OK)
+    public Result<Void> handleAccessDeniedException(AccessDeniedException e) {
+        log.warn("授权异常: {}", e.getMessage());
+        return Result.error(ErrorCode.FORBIDDEN, "权限不足");
     }
     
     /**

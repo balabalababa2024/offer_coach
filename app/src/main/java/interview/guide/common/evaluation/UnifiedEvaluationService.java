@@ -13,6 +13,7 @@ import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +28,10 @@ import java.util.stream.Collectors;
 /**
  * 统一面试评估服务
  * 文字面试和语音面试共用的评估逻辑：分批评估 + 结构化输出 + 二次汇总 + 降级兜底
+ *
+ * 支持按 skill 类型选择评估 Prompt：
+ * - technical（默认）：准确性/完整性/深度/表达 技术面试维度
+ * - behavioral / hr：STAR 法则、真诚度、行动细节 行为面维度
  */
 @Service
 public class UnifiedEvaluationService {
@@ -34,15 +39,15 @@ public class UnifiedEvaluationService {
     private static final Logger log = LoggerFactory.getLogger(UnifiedEvaluationService.class);
     private static final int MAX_REFERENCE_CONTEXT_CHARS = 6000;
 
-    private final PromptTemplate systemPromptTemplate;
-    private final PromptTemplate userPromptTemplate;
+    private final PromptBundle defaultBundle;
+    private final PromptBundle behavioralBundle;
     private final BeanOutputConverter<BatchReportDTO> outputConverter;
-    private final PromptTemplate summarySystemPromptTemplate;
-    private final PromptTemplate summaryUserPromptTemplate;
     private final BeanOutputConverter<SummaryDTO> summaryOutputConverter;
     private final StructuredOutputInvoker structuredOutputInvoker;
     private final int evaluationBatchSize;
-    private final ResourceLoader resourceLoader;
+    private final CoVeVerificationService coVeVerificationService;
+    private final InterviewEvaluationProperties evaluationProperties;
+    private final ObjectMapper objectMapper;
 
     // 批次评估结果
     private record BatchReportDTO(
@@ -73,35 +78,63 @@ public class UnifiedEvaluationService {
         List<String> improvements
     ) {}
 
+    /** 按 evaluationType 选择的 Prompt 模板集合 */
+    private record PromptBundle(
+        PromptTemplate systemPromptTemplate,
+        PromptTemplate userPromptTemplate,
+        PromptTemplate summarySystemPromptTemplate,
+        PromptTemplate summaryUserPromptTemplate
+    ) {}
+
     public UnifiedEvaluationService(
             StructuredOutputInvoker structuredOutputInvoker,
             ResourceLoader resourceLoader,
-            InterviewEvaluationProperties evaluationProperties) throws IOException {
+            InterviewEvaluationProperties evaluationProperties,
+            CoVeVerificationService coVeVerificationService,
+            ObjectMapper objectMapper) throws IOException {
         this.structuredOutputInvoker = structuredOutputInvoker;
-        this.resourceLoader = resourceLoader;
-        this.systemPromptTemplate = new PromptTemplate(loadPrompt(evaluationProperties.getSystemPromptPath()));
-        this.userPromptTemplate = new PromptTemplate(loadPrompt(evaluationProperties.getUserPromptPath()));
+        this.evaluationProperties = evaluationProperties;
+        this.coVeVerificationService = coVeVerificationService;
+        this.objectMapper = objectMapper;
+
+        // 默认技术面试模板
+        this.defaultBundle = new PromptBundle(
+            new PromptTemplate(loadPrompt(resourceLoader, evaluationProperties.getSystemPromptPath())),
+            new PromptTemplate(loadPrompt(resourceLoader, evaluationProperties.getUserPromptPath())),
+            new PromptTemplate(loadPrompt(resourceLoader, evaluationProperties.getSummarySystemPromptPath())),
+            new PromptTemplate(loadPrompt(resourceLoader, evaluationProperties.getSummaryUserPromptPath()))
+        );
+
+        // 行为面/HR 面模板
+        InterviewEvaluationProperties.BehavioralPromptPaths bp = evaluationProperties.getBehavioral();
+        this.behavioralBundle = new PromptBundle(
+            new PromptTemplate(loadPrompt(resourceLoader, bp.getSystemPromptPath())),
+            new PromptTemplate(loadPrompt(resourceLoader, bp.getUserPromptPath())),
+            new PromptTemplate(loadPrompt(resourceLoader, bp.getSummarySystemPromptPath())),
+            new PromptTemplate(loadPrompt(resourceLoader, bp.getSummaryUserPromptPath()))
+        );
+
         this.outputConverter = new BeanOutputConverter<>(BatchReportDTO.class);
-        this.summarySystemPromptTemplate = new PromptTemplate(loadPrompt(evaluationProperties.getSummarySystemPromptPath()));
-        this.summaryUserPromptTemplate = new PromptTemplate(loadPrompt(evaluationProperties.getSummaryUserPromptPath()));
         this.summaryOutputConverter = new BeanOutputConverter<>(SummaryDTO.class);
         this.evaluationBatchSize = Math.max(1, evaluationProperties.getBatchSize());
     }
 
+    private PromptBundle resolveBundle(String evaluationType) {
+        if (evaluationType != null && !evaluationType.isBlank()
+                && ("behavioral".equalsIgnoreCase(evaluationType) || "hr".equalsIgnoreCase(evaluationType))) {
+            return behavioralBundle;
+        }
+        return defaultBundle;
+    }
+
     /**
-     * 评估面试问答（文字和语音通用）
-     *
-     * @param chatClient  LLM 客户端
-     * @param sessionId   会话ID（用于日志）
-     * @param qaRecords   问答记录列表
-     * @param resumeText  简历摘要（可选，可为 null）
-     * @return 评估报告
+     * 评估面试问答（文字和语音通用），使用技术面试评估维度
      */
     public EvaluationReport evaluate(ChatClient chatClient,
                                      String sessionId,
                                      List<QaRecord> qaRecords,
                                      String resumeText) {
-        return evaluate(chatClient, sessionId, qaRecords, resumeText, null);
+        return evaluate(chatClient, sessionId, qaRecords, resumeText, null, "technical");
     }
 
     public EvaluationReport evaluate(ChatClient chatClient,
@@ -109,7 +142,22 @@ public class UnifiedEvaluationService {
                                      List<QaRecord> qaRecords,
                                      String resumeText,
                                      String referenceContext) {
-        log.info("开始评估面试: sessionId={}, 共{}题", sessionId, qaRecords.size());
+        return evaluate(chatClient, sessionId, qaRecords, resumeText, referenceContext, "technical");
+    }
+
+    /**
+     * 评估面试问答，支持指定 skill 类型以选择不同的评估维度（technical / behavioral / hr）
+     */
+    public EvaluationReport evaluate(ChatClient chatClient,
+                                     String sessionId,
+                                     List<QaRecord> qaRecords,
+                                     String resumeText,
+                                     String referenceContext,
+                                     String evaluationType) {
+        log.info("开始评估面试: sessionId={}, 共{}题, evaluationType={}",
+            sessionId, qaRecords.size(), evaluationType);
+
+        PromptBundle bundle = resolveBundle(evaluationType);
 
         String resumeContext = resumeText != null ? resumeText : "";
         // 超长简历截断，保留前 3000 字符（约 1500~2000 tokens），避免极端情况下 token 消耗过大
@@ -124,7 +172,7 @@ public class UnifiedEvaluationService {
 
         // 分批评估
         List<BatchResult> batchResults = evaluateInBatches(
-            chatClient, sessionId, resumeContext, qaRecords, referenceBaseline
+            chatClient, sessionId, resumeContext, qaRecords, referenceBaseline, bundle
         );
 
         // 合并批次结果
@@ -133,29 +181,38 @@ public class UnifiedEvaluationService {
         List<String> fallbackStrengths = mergeListItems(batchResults, true);
         List<String> fallbackImprovements = mergeListItems(batchResults, false);
 
+        // CoVe-Lite 自校验：单次全量 LLM 检查草稿准确性，失败降级为原始草稿
+        if (evaluationProperties.isCoveEnabled()) {
+            mergedEvaluations = runCoVeVerification(
+                chatClient, sessionId, mergedEvaluations, qaRecords,
+                resumeContext, referenceBaseline
+            );
+        }
+
         // 二次汇总
         SummaryDTO summary = summarizeBatchResults(
             chatClient, sessionId, resumeContext, referenceBaseline, qaRecords,
-            mergedEvaluations, fallbackFeedback, fallbackStrengths, fallbackImprovements
+            mergedEvaluations, fallbackFeedback, fallbackStrengths, fallbackImprovements,
+            bundle
         );
 
         return buildReport(sessionId, qaRecords, mergedEvaluations,
             summary.overallFeedback(), summary.strengths(), summary.improvements());
     }
 
-    private String loadPrompt(String path) throws IOException {
+    private String loadPrompt(ResourceLoader resourceLoader, String path) throws IOException {
         Resource resource = resourceLoader.getResource(path);
         return resource.getContentAsString(StandardCharsets.UTF_8);
     }
 
     private List<BatchResult> evaluateInBatches(ChatClient chatClient, String sessionId,
                                                  String resumeContext, List<QaRecord> qaRecords,
-                                                 String referenceContext) {
+                                                 String referenceContext, PromptBundle bundle) {
         List<BatchResult> results = new ArrayList<>();
         for (int start = 0; start < qaRecords.size(); start += evaluationBatchSize) {
             int end = Math.min(start + evaluationBatchSize, qaRecords.size());
             List<QaRecord> batch = qaRecords.subList(start, end);
-            BatchReportDTO report = evaluateBatch(chatClient, sessionId, resumeContext, referenceContext, batch);
+            BatchReportDTO report = evaluateBatch(chatClient, sessionId, resumeContext, referenceContext, batch, bundle);
             results.add(new BatchResult(start, end, report));
         }
         return results;
@@ -163,16 +220,16 @@ public class UnifiedEvaluationService {
 
     private BatchReportDTO evaluateBatch(ChatClient chatClient, String sessionId,
                                           String resumeContext, String referenceContext,
-                                          List<QaRecord> batch) {
+                                          List<QaRecord> batch, PromptBundle bundle) {
         String qaRecords = buildQARecords(batch);
-        String systemPrompt = systemPromptTemplate.render();
+        String systemPrompt = bundle.systemPromptTemplate().render();
 
         Map<String, Object> variables = new HashMap<>();
         variables.put("resumeText", resumeContext);
         variables.put("qaRecords", qaRecords);
         variables.put("referenceContext",
             (referenceContext != null && !referenceContext.isBlank()) ? referenceContext : "无");
-        String userPrompt = userPromptTemplate.render(variables);
+        String userPrompt = bundle.userPromptTemplate().render(variables);
 
         String systemPromptWithFormat = systemPrompt + "\n\n" + outputConverter.getFormat();
         try {
@@ -248,9 +305,10 @@ public class UnifiedEvaluationService {
     private SummaryDTO summarizeBatchResults(
             ChatClient chatClient, String sessionId, String resumeContext, String referenceContext,
             List<QaRecord> qaRecords, List<QuestionEvalDTO> evaluations,
-            String fallbackFeedback, List<String> fallbackStrengths, List<String> fallbackImprovements) {
+            String fallbackFeedback, List<String> fallbackStrengths, List<String> fallbackImprovements,
+            PromptBundle bundle) {
         try {
-            String summarySystem = summarySystemPromptTemplate.render();
+            String summarySystem = bundle.summarySystemPromptTemplate().render();
             Map<String, Object> vars = new HashMap<>();
             vars.put("resumeText", resumeContext);
             vars.put("referenceContext",
@@ -260,7 +318,7 @@ public class UnifiedEvaluationService {
             vars.put("fallbackOverallFeedback", fallbackFeedback);
             vars.put("fallbackStrengths", String.join("\n", fallbackStrengths));
             vars.put("fallbackImprovements", String.join("\n", fallbackImprovements));
-            String summaryUser = summaryUserPromptTemplate.render(vars);
+            String summaryUser = bundle.summaryUserPromptTemplate().render(vars);
 
             String systemWithFormat = summarySystem + "\n\n" + summaryOutputConverter.getFormat();
             SummaryDTO dto = structuredOutputInvoker.invoke(
@@ -375,5 +433,82 @@ public class UnifiedEvaluationService {
             highlights.add(String.format("- Q%d | %s | 分数:%d | 反馈:%s", q.questionIndex() + 1, shortQ, score, shortF));
         }
         return highlights.stream().limit(20).collect(Collectors.joining("\n"));
+    }
+
+    // ---- CoVe-Lite 辅助方法 ----
+
+    private List<QuestionEvalDTO> runCoVeVerification(
+            ChatClient chatClient, String sessionId,
+            List<QuestionEvalDTO> mergedEvaluations, List<QaRecord> qaRecords,
+            String resumeContext, String referenceContext) {
+
+        String draftJson = serializeMergedEvaluations(mergedEvaluations);
+        CoVeVerificationService.VerificationCorrections corrections = coVeVerificationService.verify(
+            chatClient, sessionId, draftJson, qaRecords, resumeContext, referenceContext
+        );
+        return applyCorrections(mergedEvaluations, corrections);
+    }
+
+    private String serializeMergedEvaluations(List<QuestionEvalDTO> mergedEvaluations) {
+        try {
+            return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(mergedEvaluations);
+        } catch (Exception e) {
+            log.warn("CoVe 草稿 JSON 序列化失败，降级为文本格式: {}", e.getMessage());
+            StringBuilder sb = new StringBuilder("[\n");
+            for (QuestionEvalDTO eval : mergedEvaluations) {
+                sb.append(String.format(
+                    "  { questionIndex: %d, score: %d, feedback: %s, referenceAnswer: %s }\n",
+                    eval.questionIndex(), eval.score(),
+                    truncateForCoVe(eval.feedback(), 200),
+                    truncateForCoVe(eval.referenceAnswer(), 300)
+                ));
+            }
+            sb.append("]");
+            return sb.toString();
+        }
+    }
+
+    private String truncateForCoVe(String text, int maxLen) {
+        if (text == null) return "\"\"";
+        String escaped = text.replace("\"", "\\\"");
+        if (escaped.length() <= maxLen) return "\"" + escaped + "\"";
+        return "\"" + escaped.substring(0, maxLen) + "...\"";
+    }
+
+    private List<QuestionEvalDTO> applyCorrections(
+            List<QuestionEvalDTO> mergedEvaluations,
+            CoVeVerificationService.VerificationCorrections corrections) {
+
+        if (corrections == null || corrections.corrections() == null || corrections.corrections().isEmpty()) {
+            return mergedEvaluations;
+        }
+
+        // 按 questionIndex 建索引，O(1) 查找
+        Map<Integer, CoVeVerificationService.QuestionCorrection> correctionMap = new HashMap<>();
+        for (CoVeVerificationService.QuestionCorrection c : corrections.corrections()) {
+            correctionMap.put(c.questionIndex(), c);
+        }
+
+        List<QuestionEvalDTO> result = new ArrayList<>(mergedEvaluations.size());
+        for (QuestionEvalDTO original : mergedEvaluations) {
+            CoVeVerificationService.QuestionCorrection c = correctionMap.get(original.questionIndex());
+            if (c == null) {
+                result.add(original);
+                continue;
+            }
+
+            // 逐字段应用修正，null 表示不改
+            int score = c.correctedScore() != null ? c.correctedScore() : original.score();
+            String feedback = c.correctedFeedback() != null ? c.correctedFeedback() : original.feedback();
+            String refAnswer = c.correctedReference() != null ? c.correctedReference() : original.referenceAnswer();
+
+            log.debug("CoVe 修正: questionIndex={}, score {}->{}, reason={}",
+                original.questionIndex(), original.score(), score, c.reason());
+
+            result.add(new QuestionEvalDTO(
+                original.questionIndex(), score, feedback, refAnswer, original.keyPoints()
+            ));
+        }
+        return result;
     }
 }

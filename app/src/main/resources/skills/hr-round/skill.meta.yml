@@ -1,0 +1,26 @@
+displayName: HR 终面模拟
+display:
+  icon: 💼
+  gradient: from-emerald-500 to-teal-500
+  iconBg: bg-emerald-100 dark:bg-emerald-900/30
+  iconColor: text-emerald-600 dark:text-emerald-400
+evaluationType: hr
+categories:
+  - key: SELF_INTRO
+    label: 自我介绍
+    priority: CORE
+  - key: MOTIVATION
+    label: 求职动机（Why us）
+    priority: CORE
+  - key: CAREER_PLAN
+    label: 职业规划
+    priority: CORE
+  - key: CULTURE_FIT
+    label: 价值观与文化匹配
+    priority: NORMAL
+  - key: SALARY
+    label: 薪资与期望
+    priority: NORMAL
+  - key: Q_A
+    label: 反向提问环节
+    priority: ALWAYS_ONE

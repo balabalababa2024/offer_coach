@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import { Clock, PhoneOff, AlertCircle, Bot, Mic, ArrowLeft, SendHorizonal } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AudioRecorder from '../components/AudioRecorder';
 import InterviewPageHeader from '../components/InterviewPageHeader';
 import RealtimeSubtitle from '../components/RealtimeSubtitle';
+import ProctoringCamera from '../components/ProctoringCamera';
 import { skillApi, type SkillDTO } from '../api/skill';
 import { getTemplateName } from '../utils/voiceInterview';
 import {
@@ -16,6 +17,7 @@ import {
 type VoiceConfig = {
   skillId: string;
   difficulty?: string;
+  customJdText?: string;
   techEnabled: boolean;
   projectEnabled: boolean;
   hrEnabled: boolean;
@@ -27,6 +29,7 @@ type VoiceConfig = {
 export default function VoiceInterviewPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const outletContext = useOutletContext<{ openInterviewModal?: () => void } | undefined>();
   const entryState = (location.state as {
     voiceConfig?: VoiceConfig;
     voiceSessionId?: number;
@@ -516,6 +519,7 @@ export default function VoiceInterviewPage() {
   const handlePhaseConfig = useCallback(async (config: {
     skillId: string;
     difficulty?: string;
+    customJdText?: string;
     techEnabled: boolean;
     projectEnabled: boolean;
     hrEnabled: boolean;
@@ -531,6 +535,7 @@ export default function VoiceInterviewPage() {
       const session = await voiceInterviewApi.createSession({
         skillId: config.skillId,
         difficulty: config.difficulty,
+        customJdText: config.customJdText,
         introEnabled: false,
         techEnabled: config.techEnabled,
         projectEnabled: config.projectEnabled,
@@ -622,6 +627,7 @@ export default function VoiceInterviewPage() {
       handlePhaseConfig({
         skillId: presetVoiceConfig.skillId,
         difficulty: presetVoiceConfig.difficulty,
+        customJdText: presetVoiceConfig.customJdText,
         techEnabled: presetVoiceConfig.techEnabled,
         projectEnabled: presetVoiceConfig.projectEnabled,
         hrEnabled: presetVoiceConfig.hrEnabled,
@@ -739,15 +745,23 @@ export default function VoiceInterviewPage() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-6">
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm p-8 text-center max-w-md w-full">
-          <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
-          <p className="text-slate-700 dark:text-slate-200 text-lg font-semibold mb-2">未检测到语音面试配置</p>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">请从面试记录或"语音面试"入口开始</p>
-          <button
-            onClick={handleCloseModal}
-            className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
-          >
-            返回重新开始
-          </button>
+          <Mic className="w-12 h-12 text-primary-500 mx-auto mb-4" />
+          <p className="text-slate-700 dark:text-slate-200 text-lg font-semibold mb-2">开始一场语音面试</p>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">先配置面试方向、难度和时长，再开始语音面试</p>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={() => outletContext?.openInterviewModal?.()}
+              className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            >
+              配置语音面试
+            </button>
+            <button
+              onClick={handleCloseModal}
+              className="px-6 py-2 border border-primary-200 text-primary-700 rounded-lg hover:bg-leaf-100 transition-colors"
+            >
+              返回面试记录
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -932,6 +946,8 @@ export default function VoiceInterviewPage() {
           style={{ display: 'none' }}
         />
       )}
+
+      <ProctoringCamera sessionId={sessionId} active={sessionId != null} />
     </div>
   );
 }

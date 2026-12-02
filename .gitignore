@@ -1,28 +1,86 @@
-# Ignore Gradle project-specific cache directory
-.gradle
-
-# Ignore Gradle build output directory
-build
-/.claude/*
-!/.claude/rules/
-!/.claude/rules/**
-/.idea
-/app/bin
-# Environment variables
+# =========================
+# Secrets / local configuration
+# =========================
 .env
-test-output.txt
-# IDEA code analysis
-qodana.yaml
-
-app/src/main/resources/application-dev.yml
-/docs
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
 SETUP_API_KEYS.md
-
-# AI Assistant documentation
 CLAUDE.local.md
 GEMINI.md
+*.local
 
-# Playwright MCP
+# =========================
+# Local runtime data / services
+# =========================
+.data/
+dump.rdb
+*.rdb
+tools/
+.codegraph/
+scripts/
+test-output.txt
+*.log
+
+# =========================
+# Java / Gradle
+# =========================
+.gradle/
+build/
+app/build/
+out/
+/app/bin
+*.class
+
+# =========================
+# Frontend / Node
+# =========================
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/package-lock.json
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# =========================
+# Python / tests
+# =========================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage.xml
+htmlcov/
+
+# =========================
+# IDE / OS
+# =========================
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.swp
+
+# =========================
+# AI assistant (keep shared rules)
+# =========================
+.claude/*
+!.claude/rules/
+!.claude/rules/**
 .playwright-mcp/
 /.agents
 skills-lock.json
+
+# =========================
+# Local Spring profiles
+# =========================
+app/src/main/resources/application-dev.yml
+# application-prod.yml 只包含生产配置，不包含密钥，可提交

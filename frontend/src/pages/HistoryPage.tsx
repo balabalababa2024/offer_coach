@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate, useOutletContext} from 'react-router-dom';
 import {AnimatePresence, motion} from 'framer-motion';
 import {AlertCircle, CheckCircle, Clock, FileStack, RefreshCw, Sparkles, Upload} from 'lucide-react';
 import {historyApi, ResumeListItem} from '../api/history';
@@ -18,7 +18,7 @@ function isAnalyzing(status?: string): boolean {
 
 function AnalyzeStatusIcon({status}: { status?: string }) {
   if (status === 'FAILED') return <AlertCircle className="w-4 h-4 text-red-500 dark:text-red-400"/>;
-  if (isAnalyzing(status)) return <RefreshCw className="w-4 h-4 text-blue-500 dark:text-blue-400 animate-spin"/>;
+  if (isAnalyzing(status)) return <RefreshCw className="w-4 h-4 text-primary-500 dark:text-primary-400 animate-spin"/>;
   if (status === 'COMPLETED') return <CheckCircle className="w-4 h-4 text-green-500 dark:text-green-400"/>;
   return <Clock className="w-4 h-4 text-yellow-500 dark:text-yellow-400"/>;
 }
@@ -43,6 +43,7 @@ function resumesEqual(a: ResumeListItem[], b: ResumeListItem[]): boolean {
 
 export default function HistoryList({onSelectResume}: HistoryListProps) {
   const navigate = useNavigate();
+  const { openInterviewModal } = useOutletContext<{ openInterviewModal: () => void }>();
   const [resumes, setResumes] = useState<ResumeListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -126,11 +127,11 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
             上传简历
           </button>
           <button
-            onClick={() => navigate('/interview-hub')}
+            onClick={openInterviewModal}
             className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
           >
             <Sparkles className="w-4 h-4" />
-            模拟面试
+            语音面试
           </button>
         </div>
       </div>
@@ -246,7 +247,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
                         <span className="font-bold text-slate-800 dark:text-white">{resume.latestScore}</span>
                       </div>
                     ) : isAnalyzing(resume.analyzeStatus) ? (
-                      <span className="text-blue-500 dark:text-blue-400 text-sm">生成中...</span>
+                      <span className="text-primary-500 dark:text-primary-400 text-sm">生成中...</span>
                     ) : resume.analyzeStatus === 'FAILED' ? (
                       <span className="text-red-500 dark:text-red-400 text-sm"
                             title={resume.analyzeError}>失败</span>
@@ -325,7 +326,7 @@ export default function HistoryList({onSelectResume}: HistoryListProps) {
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">删除后将同时删除：</p>
               <ul className="text-sm text-slate-500 dark:text-red-400 list-disc list-inside mb-2">
                 <li>简历评价记录</li>
-                <li>所有模拟面试记录</li>
+                <li>所有语音面试记录</li>
               </ul>
               <p className="text-sm font-semibold text-red-600">此操作不可恢复！</p>
             </>

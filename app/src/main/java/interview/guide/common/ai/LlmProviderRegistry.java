@@ -169,9 +169,7 @@ public class LlmProviderRegistry {
         OpenAiChatModel chatModel = getChatModel(providerId);
 
         ChatClient.Builder builder = ChatClient.builder(chatModel);
-        if (interviewSkillsToolCallback != null) {
-            builder.defaultTools(interviewSkillsToolCallback);
-        }
+        registerTools(builder);
         List<Advisor> advisors = buildDefaultAdvisors(providerId);
         if (!advisors.isEmpty()) {
             builder.defaultAdvisors(advisors);
@@ -193,9 +191,7 @@ public class LlmProviderRegistry {
         OpenAiChatModel chatModel = getChatModel(providerId);
 
         ChatClient.Builder builder = ChatClient.builder(chatModel);
-        if (interviewSkillsToolCallback != null) {
-            builder.defaultTools(interviewSkillsToolCallback);
-        }
+        registerTools(builder);
         List<Advisor> advisors = new ArrayList<>();
         if (toolCallingManager != null) {
             advisors.add(buildToolCallAdvisor(true));
@@ -265,6 +261,18 @@ public class LlmProviderRegistry {
             .options(options)
             .observationRegistry(observationRegistry != null ? observationRegistry : ObservationRegistry.NOOP)
             .build();
+    }
+
+    private void registerTools(ChatClient.Builder builder) {
+        List<Object> tools = new ArrayList<>();
+        if (interviewSkillsToolCallback != null) {
+            tools.add(interviewSkillsToolCallback);
+        }
+        if (!tools.isEmpty()) {
+            builder.defaultTools(tools.toArray());
+            log.info("[LlmProviderRegistry] Registered {} tool(s): {}", tools.size(),
+                tools.stream().map(t -> t.getClass().getSimpleName()).collect(java.util.stream.Collectors.joining(", ")));
+        }
     }
 
     private List<Advisor> buildDefaultAdvisors(String providerId) {

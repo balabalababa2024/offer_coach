@@ -1,7 +1,6 @@
 package interview.guide.infrastructure.file;
 
 import interview.guide.common.config.StorageConfigProperties;
-import interview.guide.common.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,7 +11,7 @@ import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -32,6 +31,7 @@ class FileStorageServiceTest {
         StorageConfigProperties storageConfig = new StorageConfigProperties();
         storageConfig.setEndpoint("http://localhost:9000");
         storageConfig.setBucket("interview-guide");
+        storageConfig.setAutoCreateBucket(true);
         fileStorageService = new FileStorageService(s3Client, storageConfig);
     }
 
@@ -55,12 +55,12 @@ class FileStorageServiceTest {
     }
 
     @Test
-    @DisplayName("启动检查遇到非404存储错误时暴露失败")
-    void shouldFailFastWhenBucketCheckFails() {
+    @DisplayName("启动检查遇到非404存储错误时不阻塞启动")
+    void shouldNotBlockStartupWhenBucketCheckFails() {
         when(s3Client.headBucket(any(HeadBucketRequest.class)))
             .thenThrow(S3Exception.builder().statusCode(403).message("forbidden").build());
 
-        assertThrows(BusinessException.class, () -> fileStorageService.init());
+        assertDoesNotThrow(() -> fileStorageService.init());
 
         verify(s3Client, never()).createBucket(any(CreateBucketRequest.class));
     }

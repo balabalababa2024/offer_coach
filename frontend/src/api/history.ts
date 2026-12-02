@@ -58,12 +58,13 @@ export interface AnswerItem {
   questionIndex: number;
   question: string;
   category: string;
-  userAnswer: string;
-  score: number;
-  feedback: string;
-  referenceAnswer?: string;
-  keyPoints?: string[];
-  answeredAt: string;
+  userAnswer: string | null;
+  /** 面试未结束时后端不下发评分 */
+  score: number | null;
+  feedback: string | null;
+  referenceAnswer?: string | null;
+  keyPoints?: string[] | null;
+  answeredAt: string | null;
 }
 
 export interface ResumeDetail {
@@ -78,7 +79,6 @@ export interface ResumeDetail {
   analyzeStatus?: AnalyzeStatus;
   analyzeError?: string;
   analyses: AnalysisItem[];
-  interviews: InterviewItem[];
 }
 
 export interface InterviewDetail extends InterviewItem {
@@ -103,13 +103,6 @@ export const historyApi = {
   },
 
   /**
-   * 获取面试详情
-   */
-  async getInterviewDetail(sessionId: string): Promise<InterviewDetail> {
-    return request.get<InterviewDetail>(`/api/interview/sessions/${sessionId}/details`);
-  },
-
-  /**
    * 导出简历分析报告PDF
    */
   async exportAnalysisPdf(resumeId: number): Promise<Blob> {
@@ -117,24 +110,10 @@ export const historyApi = {
   },
 
   /**
-   * 导出面试报告PDF
-   */
-  async exportInterviewPdf(sessionId: string): Promise<Blob> {
-    return request.download(`/api/interview/sessions/${sessionId}/export`);
-  },
-
-  /**
    * 删除简历
    */
   async deleteResume(id: number): Promise<void> {
     return request.delete(`/api/resumes/${id}`);
-  },
-
-  /**
-   * 删除面试记录
-   */
-  async deleteInterview(sessionId: string): Promise<void> {
-    return request.delete(`/api/interview/sessions/${sessionId}`);
   },
 
   /**

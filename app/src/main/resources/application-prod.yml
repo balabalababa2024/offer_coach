@@ -1,0 +1,60 @@
+# =========================================
+# 生产环境专用 Profile
+# 启动时加 --spring.profiles.active=prod 激活
+# =========================================
+
+spring:
+  jpa:
+    hibernate:
+      # 生产只校验表结构，不自动 ALTER TABLE / CREATE TABLE
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # 关闭 Hibernate SQL 注释，省日志
+        use_sql_comments: false
+        format_sql: false
+
+  main:
+    # 关 Spring Banner
+    banner-mode: off
+
+---
+# 关 Swagger / OpenAPI 文档
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+---
+# 只暴露健康检查端点，不泄露 metrics/env/beans
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never   # 不展示 DB/Redis 连接详情，返回 {"status":"UP"}
+  health:
+    redis:
+      enabled: true
+    db:
+      enabled: true
+
+---
+# 日志级别收紧
+logging:
+  level:
+    root: WARN
+    interview.guide: INFO
+    org.springframework.web: WARN
+    org.hibernate.SQL: WARN
+
+---
+# JVM 参数提示（在 docker-compose 的 JAVA_OPTS 环境变量里实际设置）
+# 这里留空占位，注释说明参数含义
+# -Xms256m -Xmx512m              堆内存：启动 256M，最大 512M（2C2G 机器）
+# -XX:MaxMetaspaceSize=128m      元空间上限
+# -XX:+UseSerialGC               低并发场景 SerialGC 比 ParallelGC 停顿更短
+# -XX:MaxGCPauseMillis=500       GC 暂停目标

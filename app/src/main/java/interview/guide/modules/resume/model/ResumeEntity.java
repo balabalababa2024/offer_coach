@@ -11,16 +11,21 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "resumes", indexes = {
-    @Index(name = "idx_resume_hash", columnList = "fileHash", unique = true)
+    // 用户 + 文件哈希 组合唯一：同一个用户传相同简历不重复存，不同用户传相同简历各自存一份
+    @Index(name = "idx_resume_user_hash", columnList = "userId,fileHash", unique = true)
 })
 public class ResumeEntity {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /** 数据归属用户。resume 作为面试 / RAG 的上游输入，userId 隔离必须在表结构层就体现 */
+    @Column(name = "user_id")
+    private Long userId;
     
     // 文件内容的SHA-256哈希值，用于去重
-    @Column(nullable = false, unique = true, length = 64)
+    @Column(nullable = false, length = 64)
     private String fileHash;
     
     // 原始文件名
@@ -163,6 +168,14 @@ public class ResumeEntity {
     public void incrementAccessCount() {
         this.accessCount++;
         this.lastAccessedAt = LocalDateTime.now();
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public AsyncTaskStatus getAnalyzeStatus() {

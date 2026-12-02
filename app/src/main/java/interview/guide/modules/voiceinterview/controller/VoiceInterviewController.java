@@ -1,5 +1,6 @@
 package interview.guide.modules.voiceinterview.controller;
 
+import interview.guide.common.auth.SecurityUtils;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.common.model.AsyncTaskStatus;
@@ -14,6 +15,7 @@ import interview.guide.modules.voiceinterview.dto.VoiceInterviewMessageDTO;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewEvaluationService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
+import interview.guide.modules.voiceinterview.service.VoiceProctorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,14 +51,16 @@ public class VoiceInterviewController {
     private final VoiceInterviewService voiceInterviewService;
     private final VoiceInterviewEvaluationService evaluationService;
     private final VoiceEvaluateStreamProducer voiceEvaluateStreamProducer;
+    private final VoiceProctorService proctorService;
 
     /**
      * Create a new voice interview session
      */
     @PostMapping("/sessions")
     public Result<SessionResponseDTO> createSession(@Valid @RequestBody CreateSessionRequest request) {
-        log.info("Creating voice interview session for role: {}", request.getRoleType());
-        SessionResponseDTO session = voiceInterviewService.createSession(request);
+        String userId = SecurityUtils.currentUserExternalId();
+        log.info("Creating voice interview session for user={}, role={}", userId, request.getRoleType());
+        SessionResponseDTO session = voiceInterviewService.createSession(request, userId);
         return Result.success(session);
     }
 
@@ -66,6 +70,7 @@ public class VoiceInterviewController {
     @GetMapping("/sessions/{sessionId}")
     public Result<SessionResponseDTO> getSession(@PathVariable Long sessionId) {
         log.info("Getting session details for: {}", sessionId);
+        requireOwned(sessionId);
         SessionResponseDTO session = voiceInterviewService.getSessionDTO(sessionId);
         if (session == null) {
             return Result.error("Session not found: " + sessionId);
@@ -82,6 +87,7 @@ public class VoiceInterviewController {
     @PostMapping("/sessions/{sessionId}/end")
     public Result<Void> endSession(@PathVariable Long sessionId) {
         log.info("Ending session: {}", sessionId);
+        requireOwned(sessionId);
         voiceInterviewService.endSession(sessionId.toString());
         return Result.success();
     }
@@ -95,6 +101,7 @@ public class VoiceInterviewController {
         @RequestBody Map<String, String> request
     ) {
         log.info("Pausing session: {}", sessionId);
+        requireOwned(sessionId);
         String reason = request.getOrDefault("reason", "user_initiated");
         voiceInterviewService.pauseSession(sessionId.toString(), reason);
         return Result.success();
@@ -106,6 +113,7 @@ public class VoiceInterviewController {
     @PutMapping("/sessions/{sessionId}/resume")
     public Result<SessionResponseDTO> resumeSession(@PathVariable Long sessionId) {
         log.info("Resuming session: {}", sessionId);
+        requireOwned(sessionId);
         SessionResponseDTO session = voiceInterviewService.resumeSession(sessionId.toString());
         return Result.success(session);
     }
@@ -118,8 +126,9 @@ public class VoiceInterviewController {
         @RequestParam(required = false) String userId,
         @RequestParam(required = false) String status
     ) {
-        log.info("Getting sessions for user: {}, status: {}", userId, status);
-        List<SessionMetaDTO> sessions = voiceInterviewService.getAllSessions(userId, status);
+        String currentUserId = SecurityUtils.currentUserExternalId();
+        log.info("Getting sessions for user: {}, status: {}", currentUserId, status);
+        List<SessionMetaDTO> sessions = voiceInterviewService.getAllSessions(currentUserId, status);
         return Result.success(sessions);
     }
 
@@ -129,6 +138,8 @@ public class VoiceInterviewController {
     @DeleteMapping("/sessions/{sessionId}")
     public Result<Void> deleteSession(@PathVariable Long sessionId) {
         log.info("Deleting voice interview session: {}", sessionId);
+        requireOwned(sessionId);
+        proctorService.deleteEventsForSession(sessionId);
         voiceInterviewService.deleteSession(sessionId);
         return Result.success();
     }
@@ -139,6 +150,7 @@ public class VoiceInterviewController {
     @GetMapping("/sessions/{sessionId}/messages")
     public Result<List<VoiceInterviewMessageDTO>> getMessages(@PathVariable Long sessionId) {
         log.info("Getting messages for session: {}", sessionId);
+        requireOwned(sessionId);
         List<VoiceInterviewMessageDTO> messages =
                 voiceInterviewService.getConversationHistoryDTO(sessionId.toString());
         return Result.success(messages);
@@ -156,10 +168,7 @@ public class VoiceInterviewController {
     public Result<VoiceEvaluationStatusDTO> getEvaluation(@PathVariable Long sessionId) {
         log.info("Getting evaluation status for session: {}", sessionId);
 
-        VoiceInterviewSessionEntity session = voiceInterviewService.getSession(sessionId);
-        if (session == null) {
-            throw new BusinessException(ErrorCode.VOICE_SESSION_NOT_FOUND, "会话不存在: " + sessionId);
-        }
+        VoiceInterviewSessionEntity session = requireOwned(sessionId);
 
         AsyncTaskStatus status = session.getEvaluateStatus();
         VoiceEvaluationStatusDTO.VoiceEvaluationStatusDTOBuilder builder = VoiceEvaluationStatusDTO.builder()
@@ -186,10 +195,7 @@ public class VoiceInterviewController {
     public Result<VoiceEvaluationStatusDTO> generateEvaluation(@PathVariable Long sessionId) {
         log.info("Triggering async evaluation for session: {}", sessionId);
 
-        VoiceInterviewSessionEntity session = voiceInterviewService.getSession(sessionId);
-        if (session == null) {
-            throw new BusinessException(ErrorCode.VOICE_SESSION_NOT_FOUND, "会话不存在: " + sessionId);
-        }
+        VoiceInterviewSessionEntity session = requireOwned(sessionId);
 
         // If already completed, return cached result
         if (session.getEvaluateStatus() == AsyncTaskStatus.COMPLETED) {
@@ -214,5 +220,18 @@ public class VoiceInterviewController {
         return Result.success(VoiceEvaluationStatusDTO.builder()
                 .evaluateStatus(AsyncTaskStatus.PENDING.name())
                 .build());
+    }
+
+    /**
+     * 校验会话属于当前登录用户，避免越权访问语音记录与抓拍。
+     */
+    private VoiceInterviewSessionEntity requireOwned(Long sessionId) {
+        VoiceInterviewSessionEntity session = voiceInterviewService.getSession(sessionId);
+        if (session == null
+            || session.getUserId() == null
+            || !session.getUserId().equals(SecurityUtils.currentUserExternalId())) {
+            throw new BusinessException(ErrorCode.VOICE_SESSION_NOT_FOUND, "会话不存在: " + sessionId);
+        }
+        return session;
     }
 }

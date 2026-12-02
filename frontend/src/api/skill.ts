@@ -24,6 +24,8 @@ export interface SkillDTO {
   sourceJd: string | null;
   persona?: string;
   display?: DisplayDTO;
+  /** 评估类型：technical(默认) / behavioral / hr */
+  evaluationType?: string;
 }
 
 export const skillApi = {

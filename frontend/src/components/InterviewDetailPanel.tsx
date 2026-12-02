@@ -1,5 +1,6 @@
 import {useMemo, useState} from 'react';
 import {AnimatePresence, motion} from 'framer-motion';
+import {Clock} from 'lucide-react';
 import {getScoreColor} from '../utils/score';
 import type {InterviewDetail} from '../api/history';
 
@@ -19,6 +20,17 @@ export default function InterviewDetailPanel({ interview }: InterviewDetailPanel
     }
     return allIndices;
   });
+
+  const isInProgress = interview.status !== 'COMPLETED' && interview.status !== 'EVALUATED';
+
+  const visibleAnswers = useMemo(() => {
+    const answers = interview.answers || [];
+    if (!isInProgress) {
+      return answers;
+    }
+    // 后端已裁剪，这里再兜底过滤掉未作答题目和空白答案
+    return answers.filter(answer => answer.userAnswer?.trim());
+  }, [interview.answers, isInProgress]);
 
   const toggleQuestion = (index: number) => {
     setExpandedQuestions(prev => {
@@ -46,32 +58,53 @@ export default function InterviewDetailPanel({ interview }: InterviewDetailPanel
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
     >
-      {/* 评分卡片 */}
+      {/* 面试进行中：不展示评分，只展示已作答内容 */}
+      {isInProgress ? (
+        <InProgressBanner />
+      ) : (
         <ScoreCard
-        score={interview.overallScore}
-        feedback={interview.overallFeedback}
-        scorePercent={scorePercent}
-        circumference={circumference}
-        strokeDashoffset={strokeDashoffset}
-      />
+          score={interview.overallScore}
+          feedback={interview.overallFeedback}
+          scorePercent={scorePercent}
+          circumference={circumference}
+          strokeDashoffset={strokeDashoffset}
+        />
+      )}
 
       {/* 表现优势 */}
-      {interview.strengths && interview.strengths.length > 0 && (
+      {!isInProgress && interview.strengths && interview.strengths.length > 0 && (
         <StrengthsSection strengths={interview.strengths} />
       )}
 
       {/* 改进建议 */}
-      {interview.improvements && interview.improvements.length > 0 && (
+      {!isInProgress && interview.improvements && interview.improvements.length > 0 && (
         <ImprovementsSection improvements={interview.improvements} />
       )}
 
       {/* 问答记录详情 */}
-        <QuestionsSection
-        answers={interview.answers || []}
+      <QuestionsSection
+        answers={visibleAnswers}
+        showScore={!isInProgress}
+        emptyHint={isInProgress ? '还没有作答任何题目，继续面试后再回来查看。' : undefined}
         expandedQuestions={expandedQuestions}
         toggleQuestion={toggleQuestion}
       />
     </motion.div>
+  );
+}
+
+// 进行中提示
+function InProgressBanner() {
+  return (
+    <div className="rounded-2xl border border-primary-100 bg-primary-50 p-5 dark:border-primary-900/40 dark:bg-primary-900/20">
+      <p className="flex items-center gap-2 text-sm font-semibold text-primary-700 dark:text-primary-300">
+        <Clock className="w-4 h-4" />
+        面试进行中
+      </p>
+      <p className="mt-1.5 text-sm text-primary-600/80 dark:text-primary-300/70">
+        这里只展示已作答的题目和你的回答。未作答的题目与评分结果会在面试结束后展示。
+      </p>
+    </div>
   );
 }
 
@@ -90,7 +123,7 @@ function ScoreCard({
   strokeDashoffset: number;
 }) {
   return (
-    <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 rounded-2xl p-8 text-white">
+    <div className="bg-gradient-to-br from-primary-600 via-primary-600 to-primary-700 rounded-2xl p-8 text-white">
       <div className="flex flex-col items-center text-center">
         {/* 圆环进度条 */}
         <div className="relative w-32 h-32 mb-6">
@@ -199,10 +232,14 @@ function ImprovementsSection({ improvements }: { improvements: string[] }) {
 // 问答部分组件
 function QuestionsSection({
   answers,
+  showScore,
+  emptyHint,
   expandedQuestions,
   toggleQuestion
 }: {
   answers: any[];
+  showScore: boolean;
+  emptyHint?: string;
   expandedQuestions: Set<number>;
   toggleQuestion: (index: number) => void;
 }) {
@@ -215,17 +252,24 @@ function QuestionsSection({
         问答记录详情
       </h4>
 
-      <div className="space-y-4">
-        {answers.map((answer, idx) => (
-          <QuestionCard
-            key={idx}
-            answer={answer}
-            index={idx}
-            isExpanded={expandedQuestions.has(idx)}
-            onToggle={() => toggleQuestion(idx)}
-          />
-        ))}
-      </div>
+      {answers.length === 0 ? (
+        <div className="rounded-2xl bg-white dark:bg-slate-800 p-6 text-center text-sm text-slate-500 dark:text-slate-400 shadow-sm">
+          {emptyHint || '暂无问答记录'}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {answers.map((answer, idx) => (
+            <QuestionCard
+              key={idx}
+              answer={answer}
+              index={idx}
+              showScore={showScore}
+              isExpanded={expandedQuestions.has(idx)}
+              onToggle={() => toggleQuestion(idx)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -234,11 +278,13 @@ function QuestionsSection({
 function QuestionCard({
   answer,
   index,
+  showScore,
   isExpanded,
   onToggle
 }: {
   answer: any;
   index: number;
+  showScore: boolean;
   isExpanded: boolean;
   onToggle: () => void;
 }) {
@@ -263,9 +309,11 @@ function QuestionCard({
               className="px-3 py-1 bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 text-xs font-medium rounded-full">
             {answer.category || '综合'}
           </span>
-          <span className={`font-semibold ${getScoreColor(answer.score, [80, 60])}`}>
-            得分: {answer.score}
-          </span>
+          {showScore && (
+            <span className={`font-semibold ${getScoreColor(answer.score ?? 0, [80, 60])}`}>
+              得分: {answer.score ?? 0}
+            </span>
+          )}
         </div>
           <motion.svg
           className="w-5 h-5 text-slate-400"
@@ -312,7 +360,7 @@ function QuestionCard({
               </div>
 
               {/* AI 深度评价 */}
-              {answer.feedback && (
+              {showScore && answer.feedback && (
                 <div>
                   <p className="text-sm text-slate-600 dark:text-slate-400 mb-2 flex items-center gap-2 font-medium">
                     <svg className="w-4 h-4 text-primary-500" viewBox="0 0 24 24" fill="none">
@@ -326,7 +374,7 @@ function QuestionCard({
               )}
 
               {/* 参考答案 */}
-              {answer.referenceAnswer && (
+              {showScore && answer.referenceAnswer && (
                   <div
                       className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-4 border border-slate-100 dark:border-slate-600">
                     <p className="text-sm text-slate-600 dark:text-slate-400 mb-3 flex items-center gap-2 font-medium">

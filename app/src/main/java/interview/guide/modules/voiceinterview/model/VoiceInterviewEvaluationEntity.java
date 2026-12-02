@@ -35,6 +35,18 @@ public class VoiceInterviewEvaluationEntity {
     @Column(name = "overall_score")
     private Integer overallScore;
 
+    @Column(name = "behavior_score")
+    private Integer behaviorScore;
+
+    @Column(name = "final_score")
+    private Integer finalScore;
+
+    @Column(name = "proctor_event_count")
+    private Integer proctorEventCount;
+
+    @Column(name = "proctoring_applied")
+    private Boolean proctoringApplied;
+
     @Column(name = "overall_feedback", columnDefinition = "TEXT")
     private String overallFeedback;
 

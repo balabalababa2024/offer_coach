@@ -39,16 +39,17 @@ public class ResumePersistenceService {
     /**
      * 检查简历是否已存在（基于文件内容hash）
      * 
+     * @param userId 当前用户
      * @param file 上传的文件
      * @return 如果存在返回已有的简历实体，否则返回空
      */
-    public Optional<ResumeEntity> findExistingResume(MultipartFile file) {
+    public Optional<ResumeEntity> findExistingResume(Long userId, MultipartFile file) {
         try {
             String fileHash = fileHashService.calculateHash(file);
-            Optional<ResumeEntity> existing = resumeRepository.findByFileHash(fileHash);
+            Optional<ResumeEntity> existing = resumeRepository.findByUserIdAndFileHash(userId, fileHash);
             
             if (existing.isPresent()) {
-                log.info("检测到重复简历: hash={}", fileHash);
+                log.info("检测到重复简历: userId={}, hash={}", userId, fileHash);
                 ResumeEntity resume = existing.get();
                 resume.incrementAccessCount();
                 resumeRepository.save(resume);
@@ -65,12 +66,13 @@ public class ResumePersistenceService {
      * 保存新简历
      */
     @Transactional(rollbackFor = Exception.class)
-    public ResumeEntity saveResume(MultipartFile file, String resumeText,
+    public ResumeEntity saveResume(Long userId, MultipartFile file, String resumeText,
                                    String storageKey, String storageUrl) {
         try {
             String fileHash = fileHashService.calculateHash(file);
             
             ResumeEntity resume = new ResumeEntity();
+            resume.setUserId(userId);
             resume.setFileHash(fileHash);
             resume.setOriginalFilename(file.getOriginalFilename());
             resume.setFileSize(file.getSize());
@@ -80,7 +82,7 @@ public class ResumePersistenceService {
             resume.setResumeText(resumeText);
             
             ResumeEntity saved = resumeRepository.save(resume);
-            log.info("简历已保存: id={}, hash={}", saved.getId(), fileHash);
+            log.info("简历已保存: userId={}, id={}, hash={}", userId, saved.getId(), fileHash);
             
             return saved;
         } catch (Exception e) {
@@ -129,10 +131,10 @@ public class ResumePersistenceService {
     }
     
     /**
-     * 获取所有简历列表
+     * 获取所有简历列表（按 userId 过滤）
      */
-    public List<ResumeEntity> findAllResumes() {
-        return resumeRepository.findAll();
+    public List<ResumeEntity> findAllResumes(Long userId) {
+        return resumeRepository.findByUserIdOrderByUploadedAtDesc(userId);
     }
     
     /**
@@ -174,10 +176,10 @@ public class ResumePersistenceService {
     }
     
     /**
-     * 根据ID获取简历
+     * 根据ID获取简历（归属校验）
      */
-    public Optional<ResumeEntity> findById(Long id) {
-        return resumeRepository.findById(id);
+    public Optional<ResumeEntity> findById(Long userId, Long id) {
+        return resumeRepository.findByUserIdAndId(userId, id);
     }
     
     /**
@@ -185,8 +187,8 @@ public class ResumePersistenceService {
      * 包括：简历分析记录、面试会话（会自动删除面试答案）
      */
     @Transactional(rollbackFor = Exception.class)
-    public void deleteResume(Long id) {
-        Optional<ResumeEntity> resumeOpt = resumeRepository.findById(id);
+    public void deleteResume(Long userId, Long id) {
+        Optional<ResumeEntity> resumeOpt = resumeRepository.findByUserIdAndId(userId, id);
         if (resumeOpt.isEmpty()) {
             throw new BusinessException(ErrorCode.RESUME_NOT_FOUND);
         }
@@ -202,6 +204,6 @@ public class ResumePersistenceService {
         
         // 2. 删除简历实体（面试会话会在服务层删除）
         resumeRepository.delete(resume);
-        log.info("简历已删除: id={}, filename={}", id, resume.getOriginalFilename());
+        log.info("简历已删除: userId={}, id={}, filename={}", userId, id, resume.getOriginalFilename());
     }
 }

@@ -11,13 +11,39 @@ services:
   #   - 向量数据库是 LLM 应用开发中的核心基础设施。
   # =========================================
   postgres:
-    # 使用带有 pgvector 插件的 PostgreSQL 16 镜像
     image: pgvector/pgvector:pg16
     container_name: interview-postgres
+    # === 2C2G 低配专用：Postgres 内存硬限 ===
+    mem_limit: 400m
+    cpus: 0.5
+    # === 生产安全：容器日志限 10MB × 3 份，防止爆磁盘 ===
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: interview_guide
+      # 关掉不需要的扩展，省内存
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+      # 强制限制 Postgres 自身内存（shared_buffers 默认吃掉大量内存）
+      POSTGRES_SHARED_BUFFERS: 64MB
+      POSTGRES_EFFECTIVE_CACHE_SIZE: 256MB
+      POSTGRES_WORK_MEM: 4MB
+      POSTGRES_MAINTENANCE_WORK_MEM: 64MB
+    command: >
+      postgres
+      -c shared_buffers=64MB
+      -c effective_cache_size=256MB
+      -c work_mem=4MB
+      -c maintenance_work_mem=64MB
+      -c max_connections=50
+      -c wal_buffers=1MB
+      -c checkpoint_completion_target=0.9
+      -c autovacuum_max_workers=1
+      -c autovacuum_naptime=60s
     volumes:
       # 数据持久化：确保容器重启或删除后，数据库数据不丢失
       - postgres_data:/var/lib/postgresql/data
@@ -47,6 +73,20 @@ services:
   redis:
     image: redis:7
     container_name: interview-redis
+    # === 2C2G 低配专用：Redis 硬限 + 淘汰策略 ===
+    mem_limit: 256m
+    cpus: 0.25
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: >
+      redis-server
+      --maxmemory 200mb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
     ports:
       - "6379:6379"
     volumes:
@@ -72,14 +112,21 @@ services:
   minio:
     image: minio/minio
     container_name: interview-minio
-    # 启动命令：指定数据目录和控制台地址
-    command: server /data --console-address ":9001"
+    # === 2C2G 低配专用：MinIO 硬限 ===
+    mem_limit: 256m
+    cpus: 0.25
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: server /data --console-address ":9001" --pools=1 --poolsize=1 --drives-per-port=1
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
       - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9001:9001"   # MinIO 管理控制台只绑本地，公网不暴露
     volumes:
       - minio_data:/data
     healthcheck:
@@ -104,10 +151,13 @@ services:
     depends_on:
       minio:
         condition: service_healthy # 必须等待 MinIO 服务健康（不仅仅是启动）
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     entrypoint: >
       /bin/sh -c "
       set -eu;
-      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin &&
+      /usr/bin/mc alias set myminio http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD &&
       (
         /usr/bin/mc ls myminio/interview-guide > /dev/null 2>&1 ||
         /usr/bin/mc mb myminio/interview-guide
@@ -128,7 +178,16 @@ services:
       context: .
       dockerfile: app/Dockerfile
     container_name: interview-app
-    # 依赖管理：确保基础设施准备好后再启动后端
+    # === 2C2G 低配专用：JVM 小堆 ===
+    mem_limit: 768m
+    cpus: 1.25
+    # === 生产安全：容器日志限 10MB × 3 份 ===
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # JVM 内存精确控制：2G 机器只能给 JVM 512M 堆 + 128M 元空间
     depends_on:
       postgres:
         condition: service_healthy
@@ -137,8 +196,10 @@ services:
       minio:
         condition: service_healthy
       createbuckets:
-        condition: service_completed_successfully # 等待初始化任务完成
+        condition: service_completed_successfully
     environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JAVA_OPTS: "-Xms256m -Xmx512m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC -XX:MaxGCPauseMillis=500"
       # === 数据库连接 ===
       # 使用服务名 'postgres' 作为主机名，Docker 内部 DNS 会自动解析
       POSTGRES_HOST: postgres
@@ -154,8 +215,8 @@ services:
       # === 对象存储配置 ===
       # 注意：后端在容器内访问 MinIO，使用 http://minio:9000
       APP_STORAGE_ENDPOINT: http://minio:9000
-      APP_STORAGE_ACCESS_KEY: minioadmin
-      APP_STORAGE_SECRET_KEY: minioadmin
+      APP_STORAGE_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      APP_STORAGE_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
       APP_STORAGE_BUCKET: interview-guide
       APP_STORAGE_REGION: us-east-1
       
@@ -169,7 +230,7 @@ services:
       APP_INTERVIEW_FOLLOW_UP_COUNT: ${APP_INTERVIEW_FOLLOW_UP_COUNT:-1}
       APP_INTERVIEW_EVALUATION_BATCH_SIZE: ${APP_INTERVIEW_EVALUATION_BATCH_SIZE:-8}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"   # 只绑定 127.0.0.1，防止后端直接暴露到公网（由 Nginx 反代）
 
   # =========================================
   # 6. 前端应用服务 (Vue/React + Nginx)
@@ -181,6 +242,14 @@ services:
   frontend:
     build: ./frontend
     container_name: interview-frontend
+    # === 2C2G 低配专用：Nginx 几乎不占内存 ===
+    mem_limit: 64m
+    cpus: 0.25
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       - app
     ports:

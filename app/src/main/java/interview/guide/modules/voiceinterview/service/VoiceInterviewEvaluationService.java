@@ -44,6 +44,7 @@ public class VoiceInterviewEvaluationService {
     private final VoiceInterviewSessionRepository sessionRepository;
     private final ObjectMapper objectMapper;
     private final InterviewSkillService skillService;
+    private final VoiceProctorService proctorService;
 
     /**
      * 生成语音面试评估（由异步消费者调用）
@@ -70,8 +71,9 @@ public class VoiceInterviewEvaluationService {
 
             String sessionIdStr = String.valueOf(sessionId);
             String referenceContext = skillService.buildEvaluationReferenceSectionSafe(session.getSkillId());
+            String evaluationType = resolveEvaluationType(session.getSkillId());
             EvaluationReport report = unifiedEvaluationService.evaluate(
-                chatClient, sessionIdStr, qaRecords, null, referenceContext);
+                chatClient, sessionIdStr, qaRecords, null, referenceContext, evaluationType);
 
             saveEvaluationTransactional(sessionId, session, report);
 
@@ -167,9 +169,19 @@ public class VoiceInterviewEvaluationService {
             List<EvaluationReport.QuestionEvaluation> questionItems = report.questionDetails();
             List<EvaluationReport.ReferenceAnswer> refAnswerItems = report.referenceAnswers();
 
+            int behaviorScore = proctorService.behaviorScore(sessionId);
+            int proctorEventCount = proctorService.eventCount(sessionId);
+            boolean proctoringApplied = proctorEventCount > 0;
+            int finalScore = proctorService.finalScore(
+                report.overallScore(), behaviorScore, proctoringApplied);
+
             VoiceInterviewEvaluationEntity entity = VoiceInterviewEvaluationEntity.builder()
                 .sessionId(sessionId)
                 .overallScore(report.overallScore())
+                .behaviorScore(behaviorScore)
+                .finalScore(finalScore)
+                .proctorEventCount(proctorEventCount)
+                .proctoringApplied(proctoringApplied)
                 .overallFeedback(report.overallFeedback())
                 .questionEvaluationsJson(objectMapper.writeValueAsString(questionItems))
                 .strengthsJson(objectMapper.writeValueAsString(report.strengths()))
@@ -194,7 +206,16 @@ public class VoiceInterviewEvaluationService {
             VoiceInterviewEvaluationEntity entity = evaluationRepository.findBySessionId(sessionId)
                 .orElseGet(() -> VoiceInterviewEvaluationEntity.builder().sessionId(sessionId).build());
 
+            int behaviorScore = proctorService.behaviorScore(sessionId);
+            int proctorEventCount = proctorService.eventCount(sessionId);
+            boolean proctoringApplied = proctorEventCount > 0;
+
             entity.setOverallScore(0);
+            entity.setBehaviorScore(behaviorScore);
+            // 没有有效对话时不应用行为分加权，避免 0 分被抬到正分
+            entity.setFinalScore(0);
+            entity.setProctorEventCount(proctorEventCount);
+            entity.setProctoringApplied(proctoringApplied);
             entity.setOverallFeedback("本次语音面试未形成有效对话记录，暂无可评估内容。");
             entity.setQuestionEvaluationsJson("[]");
             entity.setStrengthsJson("[]");
@@ -253,10 +274,25 @@ public class VoiceInterviewEvaluationService {
                     .build());
             }
 
+            int behaviorScore = entity.getBehaviorScore() != null
+                ? entity.getBehaviorScore() : proctorService.behaviorScore(entity.getSessionId());
+            int proctorEventCount = entity.getProctorEventCount() != null
+                ? entity.getProctorEventCount() : proctorService.eventCount(entity.getSessionId());
+            boolean proctoringApplied = entity.getProctoringApplied() != null
+                ? entity.getProctoringApplied() : proctorEventCount > 0;
+            int finalScore = entity.getFinalScore() != null
+                ? entity.getFinalScore()
+                : proctorService.finalScore(
+                    entity.getOverallScore(), behaviorScore, proctoringApplied);
+
             return VoiceEvaluationDetailDTO.builder()
                 .sessionId(entity.getSessionId())
                 .totalQuestions(answers.size())
                 .overallScore(entity.getOverallScore())
+                .behaviorScore(behaviorScore)
+                .finalScore(finalScore)
+                .proctorEventCount(proctorEventCount)
+                .proctoringApplied(proctoringApplied)
                 .overallFeedback(entity.getOverallFeedback())
                 .strengths(strengths)
                 .improvements(improvements)
@@ -274,5 +310,20 @@ public class VoiceInterviewEvaluationService {
         return sessionRepository.findById(sessionId)
             .orElseThrow(() -> new BusinessException(ErrorCode.VOICE_SESSION_NOT_FOUND,
                 "语音面试会话不存在: " + sessionId));
+    }
+
+    private String resolveEvaluationType(String skillId) {
+        if (skillId == null || skillId.isBlank()) {
+            return "technical";
+        }
+        try {
+            InterviewSkillService.SkillDTO skill = skillService.getSkill(skillId);
+            if (skill.evaluationType() != null) {
+                return skill.evaluationType();
+            }
+        } catch (Exception e) {
+            log.warn("获取 skill evaluationType 失败，使用默认 technical: skillId={}", skillId);
+        }
+        return "technical";
     }
 }

@@ -11,10 +11,10 @@ interface InterviewEventProps {
 export const InterviewEvent: React.FC<InterviewEventProps> = ({ event }) => {
   const statusConfig = {
     PENDING: {
-      bg: 'bg-blue-100/90 dark:bg-blue-500/25',
-      text: 'text-blue-900 dark:text-blue-100',
-      border: 'border-blue-300/60 dark:border-blue-400/40',
-      shadow: 'shadow-blue-200/60 dark:shadow-blue-500/20',
+      bg: 'bg-primary-100/90 dark:bg-primary-500/25',
+      text: 'text-primary-900 dark:text-primary-100',
+      border: 'border-primary-300/60 dark:border-primary-400/40',
+      shadow: 'shadow-primary-200/60 dark:shadow-primary-500/20',
     },
     COMPLETED: {
       bg: 'bg-emerald-100/90 dark:bg-emerald-500/25',

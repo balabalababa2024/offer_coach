@@ -4,6 +4,7 @@ import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.ai.PromptSanitizer;
 import interview.guide.common.ai.PromptSecurityConstants;
 import interview.guide.common.ai.StructuredOutputInvoker;
+import interview.guide.common.ai.TokenBudgetCalculator;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import jakarta.annotation.PostConstruct;
@@ -52,9 +53,13 @@ public class InterviewSkillService {
     private static final String SKILL_META_FILE = "skill.meta.yml";
     private static final String JD_PARSE_SYSTEM_PROMPT_PATH = "classpath:prompts/jd-parse-system.st";
 
-    private static final int MAX_REFERENCE_SECTION_CHARS = 12000;
-    private static final int MAX_EVALUATION_REFERENCE_SECTION_CHARS = 6000;
-    private static final int MAX_SINGLE_REFERENCE_CHARS = 3000;
+    /** 旧版硬编码字符上限 → 新版基于 token 预算的截断（动态适配模型 context window） */
+    /** 面试对话参考段 token 预算：32K 总窗口 − persona − 用户输入预留 = ~29K，参考段分走 ~40% = 12K */
+    private static final int MAX_REFERENCE_SECTION_TOKENS = 12000;
+    /** 评估参考段 token 预算：评估 prompt 更复杂，只给一半 */
+    private static final int MAX_EVALUATION_REFERENCE_TOKENS = 6000;
+    /** 单文件参考 token 上限：防止某一文件撑爆 budget */
+    private static final int MAX_SINGLE_REFERENCE_TOKENS = 3000;
 
     private final LlmProviderRegistry llmProviderRegistry;
     private final StructuredOutputInvoker structuredOutputInvoker;
@@ -176,7 +181,7 @@ public class InterviewSkillService {
 
         return new SkillDTO(CUSTOM_SKILL_ID, "自定义面试（JD 解析）",
             "基于职位描述提取的面试方向", categories,
-            false, jdText, null, null);
+            false, jdText, null, null, "technical");
     }
 
     public List<CategoryDTO> parseJd(String jdText) {
@@ -329,7 +334,7 @@ public class InterviewSkillService {
         return buildReferenceSectionInternal(
             skill,
             category -> allocation.getOrDefault(category.key(), 0) > 0,
-            MAX_REFERENCE_SECTION_CHARS
+            MAX_REFERENCE_SECTION_TOKENS
         );
     }
 
@@ -341,7 +346,7 @@ public class InterviewSkillService {
         return buildReferenceSectionInternal(
             skill,
             category -> true,
-            MAX_EVALUATION_REFERENCE_SECTION_CHARS
+            MAX_EVALUATION_REFERENCE_TOKENS
         );
     }
 
@@ -362,7 +367,7 @@ public class InterviewSkillService {
 
     private String buildReferenceSectionInternal(SkillDTO skill,
                                                  Predicate<SkillCategoryDTO> categoryFilter,
-                                                 int maxChars) {
+                                                 int maxTokens) {
         StringBuilder sb = new StringBuilder();
 
         for (SkillCategoryDTO category : skill.categories()) {
@@ -392,10 +397,10 @@ public class InterviewSkillService {
             sb.append("### ").append(category.label()).append(" (").append(category.key()).append(")\n");
             sb.append(referenceContent);
 
-            if (sb.length() >= maxChars) {
-                sb.setLength(maxChars);
-                sb.append("\n...（references 已截断）");
-                break;
+            // 用 token 预算而非字符数判断是否溢出
+            int currentTokens = TokenBudgetCalculator.estimateTokensAccurate(sb.toString());
+            if (currentTokens >= maxTokens) {
+                return TokenBudgetCalculator.truncateToTokenBudget(sb.toString(), maxTokens);
             }
         }
 
@@ -436,10 +441,14 @@ public class InterviewSkillService {
                 definition.setDisplayName(metaDef.getDisplayName());
                 definition.setDisplay(metaDef.getDisplay());
                 definition.setCategories(metaDef.getCategories());
+                definition.setEvaluationType(metaDef.getEvaluationType());
             }
 
             if (definition.getCategories() == null) {
                 definition.setCategories(List.of());
+            }
+            if (definition.getEvaluationType() == null || definition.getEvaluationType().isBlank()) {
+                definition.setEvaluationType("technical");
             }
             return definition;
         } catch (IOException e) {
@@ -538,8 +547,10 @@ public class InterviewSkillService {
 
         try {
             String content = resource.getContentAsString(StandardCharsets.UTF_8).trim();
-            if (content.length() > MAX_SINGLE_REFERENCE_CHARS) {
-                return content.substring(0, MAX_SINGLE_REFERENCE_CHARS) + "\n...（单文件内容已截断）";
+            // 按 token 预算截断单文件内容（而非硬编码字符上限）
+            int tokens = TokenBudgetCalculator.estimateTokensAccurate(content);
+            if (tokens > MAX_SINGLE_REFERENCE_TOKENS) {
+                return TokenBudgetCalculator.truncateToTokenBudget(content, MAX_SINGLE_REFERENCE_TOKENS);
             }
             return content;
         } catch (IOException e) {
@@ -622,13 +633,15 @@ public class InterviewSkillService {
             true,
             null,
             def.getPersona(),
-            displayDTO
+            displayDTO,
+            def.getEvaluationType() != null ? def.getEvaluationType() : "technical"
         );
     }
 
     public record SkillDTO(String id, String name, String description,
                            List<SkillCategoryDTO> categories,
-                           boolean isPreset, String sourceJd, String persona, DisplayDTO display) {}
+                           boolean isPreset, String sourceJd, String persona, DisplayDTO display,
+                           String evaluationType) {}
 
     public record DisplayDTO(String icon, String gradient, String iconBg, String iconColor) {}
 

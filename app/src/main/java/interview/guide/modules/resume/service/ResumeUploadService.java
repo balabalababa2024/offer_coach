@@ -42,10 +42,11 @@ public class ResumeUploadService {
     /**
      * 上传并分析简历（异步）
      *
+     * @param userId 当前用户
      * @param file 简历文件
      * @return 上传结果（分析将异步进行）
      */
-    public Map<String, Object> uploadAndAnalyze(org.springframework.web.multipart.MultipartFile file) {
+    public Map<String, Object> uploadAndAnalyze(Long userId, org.springframework.web.multipart.MultipartFile file) {
         long startTime = System.currentTimeMillis();
 
         // 1. 验证文件
@@ -61,10 +62,10 @@ public class ResumeUploadService {
         validateContentType(contentType);
 
         // 3. 检查简历是否已存在（去重）
-        Optional<ResumeEntity> existingResume = persistenceService.findExistingResume(file);
+        Optional<ResumeEntity> existingResume = persistenceService.findExistingResume(userId, file);
         if (existingResume.isPresent()) {
-            log.info("简历上传处理完成（重复）: {} - 耗时: {}ms",
-                fileName, System.currentTimeMillis() - startTime);
+            log.info("简历上传处理完成（重复）: userId={}, {} - 耗时: {}ms",
+                userId, fileName, System.currentTimeMillis() - startTime);
             return handleDuplicateResume(existingResume.get());
         }
 
@@ -85,7 +86,7 @@ public class ResumeUploadService {
             fileKey, System.currentTimeMillis() - storageStart);
 
         // 6. 保存简历到数据库（状态为 PENDING）
-        ResumeEntity savedResume = persistenceService.saveResume(file, resumeText, fileKey, fileUrl);
+        ResumeEntity savedResume = persistenceService.saveResume(userId, file, resumeText, fileKey, fileUrl);
 
         // 7. 发送分析任务到 Redis Stream（异步处理）
         analyzeStreamProducer.sendAnalyzeTask(savedResume.getId(), resumeText);
@@ -168,12 +169,13 @@ public class ResumeUploadService {
      * 重新分析简历（手动重试）
      * 从数据库获取简历文本并发送分析任务
      *
+     * @param userId 当前用户（归属校验）
      * @param resumeId 简历ID
      */
-    public void reanalyze(Long resumeId) {
-        ResumeReanalyzeSource source = loadReanalyzeSource(resumeId);
+    public void reanalyze(Long userId, Long resumeId) {
+        ResumeReanalyzeSource source = loadReanalyzeSource(userId, resumeId);
 
-        log.info("开始重新分析简历: resumeId={}, filename={}", resumeId, source.originalFilename());
+        log.info("开始重新分析简历: userId={}, resumeId={}, filename={}", userId, resumeId, source.originalFilename());
 
         String resumeText = source.resumeText();
         boolean shouldCacheResumeText = !hasText(resumeText);
@@ -188,16 +190,16 @@ public class ResumeUploadService {
 
         String taskContent = resumeText;
         transactionalExecutor.run(
-            () -> updateResumeForReanalysis(resumeId, taskContent, shouldCacheResumeText));
+            () -> updateResumeForReanalysis(userId, resumeId, taskContent, shouldCacheResumeText));
 
         // 事务提交后再发送分析任务到 Stream
         analyzeStreamProducer.sendAnalyzeTask(resumeId, taskContent);
 
-        log.info("重新分析任务已发送: resumeId={}", resumeId);
+        log.info("重新分析任务已发送: userId={}, resumeId={}", userId, resumeId);
     }
 
-    private ResumeReanalyzeSource loadReanalyzeSource(Long resumeId) {
-        ResumeEntity resume = resumeRepository.findById(resumeId)
+    private ResumeReanalyzeSource loadReanalyzeSource(Long userId, Long resumeId) {
+        ResumeEntity resume = persistenceService.findById(userId, resumeId)
             .orElseThrow(() -> new BusinessException(ErrorCode.RESUME_NOT_FOUND, "简历不存在"));
         return new ResumeReanalyzeSource(
             resume.getOriginalFilename(),
@@ -207,11 +209,12 @@ public class ResumeUploadService {
     }
 
     private void updateResumeForReanalysis(
+        Long userId,
         Long resumeId,
         String resumeText,
         boolean shouldCacheResumeText
     ) {
-        ResumeEntity resume = resumeRepository.findById(resumeId)
+        ResumeEntity resume = persistenceService.findById(userId, resumeId)
             .orElseThrow(() -> new BusinessException(ErrorCode.RESUME_NOT_FOUND, "简历不存在"));
 
         if (shouldCacheResumeText || !hasText(resume.getResumeText())) {

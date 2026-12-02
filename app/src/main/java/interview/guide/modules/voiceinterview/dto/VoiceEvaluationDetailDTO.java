@@ -20,6 +20,12 @@ public class VoiceEvaluationDetailDTO {
     private Long sessionId;
     private int totalQuestions;
     private int overallScore;
+    /** 行为分（摄像头监考），0-100 */
+    private int behaviorScore;
+    /** 综合分：技术分与行为分加权 */
+    private int finalScore;
+    private int proctorEventCount;
+    private boolean proctoringApplied;
     private String overallFeedback;
     private List<String> strengths;
     private List<String> improvements;

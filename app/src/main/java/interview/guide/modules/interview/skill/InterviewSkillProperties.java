@@ -33,6 +33,8 @@ public final class InterviewSkillProperties {
         private String displayName;
         private DisplayDef display;
         private List<CategoryDef> categories = new ArrayList<>();
+        /** 评估类型：technical(默认) / behavioral / hr */
+        private String evaluationType;
     }
 
     /**
@@ -48,6 +50,8 @@ public final class InterviewSkillProperties {
         private String displayName;
         private DisplayDef display;
         private List<CategoryDef> categories = new ArrayList<>();
+        /** 评估类型：technical(默认) / behavioral / hr */
+        private String evaluationType;
     }
 
     @Data

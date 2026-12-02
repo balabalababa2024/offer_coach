@@ -22,6 +22,11 @@ public interface VoiceInterviewSessionRepository extends JpaRepository<VoiceInte
     List<VoiceInterviewSessionEntity> findByUserIdOrderByStartTimeDesc(String userId);
 
     /**
+     * 统计某用户在某份简历上发起的语音面试次数
+     */
+    long countByUserIdAndResumeId(String userId, Long resumeId);
+
+    /**
      * 查找指定状态且结束时间早于给定时间的会话
      * Note: Queries the AsyncTaskStatus field, not InterviewPhase
      */

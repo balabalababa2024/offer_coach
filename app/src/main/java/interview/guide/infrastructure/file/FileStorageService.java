@@ -43,11 +43,16 @@ public class FileStorageService {
 
     @PostConstruct
     public void init() {
-        if (!storageConfig.isAutoCreateBucket()) {
-            log.info("存储桶启动检查已关闭: bucket={}", storageConfig.getBucket());
-            return;
+        try {
+            if (!storageConfig.isAutoCreateBucket()) {
+                log.info("存储桶启动检查已关闭: bucket={}", storageConfig.getBucket());
+                return;
+            }
+            ensureBucketExists();
+        } catch (Exception e) {
+            log.warn("存储桶启动检查失败（不阻塞启动）: bucket={}, endpoint={}, error={}",
+                    storageConfig.getBucket(), storageConfig.getEndpoint(), e.getMessage());
         }
-        ensureBucketExists();
     }
 
     /**
@@ -75,6 +80,24 @@ public class FileStorageService {
      * 删除知识库文件
      */
     public void deleteKnowledgeBase(String fileKey) {
+        deleteFile(fileKey);
+    }
+
+    /**
+     * 上传语音面试摄像头抓拍。
+     * 路径：voice-snapshots/{userId}/{sessionId}/{date}/{uuid}_{filename}
+     */
+    public String uploadVoiceSnapshot(MultipartFile file, String userId, Long sessionId) {
+        String safeUser = (userId == null || userId.isBlank())
+            ? "unknown"
+            : userId.replaceAll("[^a-zA-Z0-9_-]", "_");
+        return uploadFile(file, "voice-snapshots/" + safeUser + "/" + sessionId);
+    }
+
+    /**
+     * 按存储 key 删除对象（供保留期清理使用）。
+     */
+    public void deleteObject(String fileKey) {
         deleteFile(fileKey);
     }
 

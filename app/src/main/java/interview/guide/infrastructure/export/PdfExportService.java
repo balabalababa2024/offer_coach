@@ -15,8 +15,6 @@ import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
-import interview.guide.modules.interview.model.InterviewAnswerEntity;
-import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.model.ResumeAnalysisResponse;
 import interview.guide.modules.resume.model.ResumeEntity;
 import lombok.RequiredArgsConstructor;
@@ -160,124 +158,6 @@ public class PdfExportService {
         return baos.toByteArray();
     }
     
-    /**
-     * 导出面试报告为PDF
-     */
-    public byte[] exportInterviewReport(InterviewSessionEntity session) {
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        PdfWriter writer = new PdfWriter(baos);
-        PdfDocument pdfDoc = new PdfDocument(writer);
-        Document document = new Document(pdfDoc);
-        
-        // 使用支持中文的字体
-        PdfFont font = createChineseFont();
-        document.setFont(font);
-        
-        // 标题
-        Paragraph title = new Paragraph("模拟面试报告")
-            .setFontSize(24)
-            .setBold()
-            .setTextAlignment(TextAlignment.CENTER)
-            .setFontColor(HEADER_COLOR);
-        document.add(title);
-        
-        // 基本信息
-        document.add(new Paragraph("\n"));
-        document.add(createSectionTitle("面试信息"));
-        document.add(new Paragraph("会话ID: " + session.getSessionId()));
-        document.add(new Paragraph("题目数量: " + session.getTotalQuestions()));
-        document.add(new Paragraph("面试状态: " + getStatusText(session.getStatus())));
-        document.add(new Paragraph("开始时间: " + 
-            (session.getCreatedAt() != null ? DATE_FORMAT.format(session.getCreatedAt()) : "未知")));
-        if (session.getCompletedAt() != null) {
-            document.add(new Paragraph("完成时间: " + DATE_FORMAT.format(session.getCompletedAt())));
-        }
-        
-        // 总分
-        if (session.getOverallScore() != null) {
-            document.add(new Paragraph("\n"));
-            document.add(createSectionTitle("综合评分"));
-            Paragraph scoreP = new Paragraph("总分: " + session.getOverallScore() + " / 100")
-                .setFontSize(18)
-                .setBold()
-                .setFontColor(getScoreColor(session.getOverallScore()));
-            document.add(scoreP);
-        }
-        
-        // 总体评价
-        if (session.getOverallFeedback() != null) {
-            document.add(new Paragraph("\n"));
-            document.add(createSectionTitle("总体评价"));
-            document.add(new Paragraph(sanitizeText(session.getOverallFeedback())));
-        }
-        
-        // 优势
-        if (session.getStrengthsJson() != null) {
-            try {
-                List<String> strengths = objectMapper.readValue(session.getStrengthsJson(),
-                        new TypeReference<>() {
-                        });
-                if (!strengths.isEmpty()) {
-                    document.add(new Paragraph("\n"));
-                    document.add(createSectionTitle("表现优势"));
-                    for (String s : strengths) {
-                        document.add(new Paragraph("• " + sanitizeText(s)));
-                    }
-                }
-            } catch (Exception e) {
-                log.error("解析优势JSON失败: sessionId={}", session.getSessionId(), e);
-            }
-        }
-        
-        // 改进建议
-        if (session.getImprovementsJson() != null) {
-            try {
-                List<String> improvements = objectMapper.readValue(session.getImprovementsJson(),
-                        new TypeReference<>() {
-                        });
-                if (!improvements.isEmpty()) {
-                    document.add(new Paragraph("\n"));
-                    document.add(createSectionTitle("改进建议"));
-                    for (String s : improvements) {
-                        document.add(new Paragraph("• " + sanitizeText(s)));
-                    }
-                }
-            } catch (Exception e) {
-                log.error("解析改进建议JSON失败: sessionId={}", session.getSessionId(), e);
-            }
-        }
-        
-        // 问答详情
-        List<InterviewAnswerEntity> answers = session.getAnswers();
-        if (answers != null && !answers.isEmpty()) {
-            document.add(new Paragraph("\n"));
-            document.add(createSectionTitle("问答详情"));
-            
-            for (InterviewAnswerEntity answer : answers) {
-                document.add(new Paragraph("\n"));
-                document.add(new Paragraph("问题 " + (answer.getQuestionIndex() + 1) + 
-                    " [" + (answer.getCategory() != null ? answer.getCategory() : "综合") + "]")
-                    .setBold()
-                    .setFontSize(12));
-                document.add(new Paragraph("Q: " + sanitizeText(answer.getQuestion())));
-                document.add(new Paragraph("A: " + sanitizeText(answer.getUserAnswer() != null ? answer.getUserAnswer() : "未回答")));
-                document.add(new Paragraph("得分: " + answer.getScore() + "/100")
-                    .setFontColor(getScoreColor(answer.getScore())));
-                if (answer.getFeedback() != null) {
-                    document.add(new Paragraph("评价: " + sanitizeText(answer.getFeedback()))
-                        .setItalic());
-                }
-                if (answer.getReferenceAnswer() != null) {
-                    document.add(new Paragraph("参考答案: " + sanitizeText(answer.getReferenceAnswer()))
-                        .setFontColor(new DeviceRgb(39, 174, 96)));
-                }
-            }
-        }
-        
-        document.close();
-        return baos.toByteArray();
-    }
-    
     private Paragraph createSectionTitle(String title) {
         return new Paragraph(title)
             .setFontSize(14)
@@ -298,12 +178,4 @@ public class PdfExportService {
         return new DeviceRgb(231, 76, 60);                    // 红色
     }
     
-    private String getStatusText(InterviewSessionEntity.SessionStatus status) {
-        return switch (status) {
-            case CREATED -> "已创建";
-            case IN_PROGRESS -> "进行中";
-            case COMPLETED -> "已完成";
-            case EVALUATED -> "已评估";
-        };
-    }
 }

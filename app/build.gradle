@@ -27,9 +27,13 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
 
     // PostgreSQL
     runtimeOnly 'org.postgresql:postgresql'
+
+    // JWT (Nimbus JOSE-JWT) — 手动解析 JWT + 自定义 Filter，避免 Boot 版本迁移时 OAuth2 starter 兼容问题
+    implementation 'com.nimbusds:nimbus-jose-jwt:9.39'
 
     // H2 Database for testing
     testRuntimeOnly 'com.h2database:h2'
@@ -86,6 +90,7 @@ dependencies {
 
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
     testImplementation libs.junit.jupiter
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

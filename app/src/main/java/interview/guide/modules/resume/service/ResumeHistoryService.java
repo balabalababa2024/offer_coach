@@ -3,12 +3,10 @@ package interview.guide.modules.resume.service;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.infrastructure.export.PdfExportService;
-import interview.guide.infrastructure.mapper.InterviewMapper;
 import interview.guide.infrastructure.mapper.ResumeMapper;
-import interview.guide.modules.interview.model.InterviewHistoryItemDTO;
 import interview.guide.modules.interview.model.ResumeAnalysisResponse;
-import interview.guide.modules.interview.service.InterviewPersistenceService;
 import interview.guide.modules.resume.model.ResumeAnalysisEntity;
+import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository;
 import interview.guide.modules.resume.model.ResumeDetailDTO;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
@@ -33,17 +31,16 @@ import java.util.Optional;
 public class ResumeHistoryService {
 
     private final ResumePersistenceService resumePersistenceService;
-    private final InterviewPersistenceService interviewPersistenceService;
+    private final VoiceInterviewSessionRepository voiceSessionRepository;
     private final PdfExportService pdfExportService;
     private final ObjectMapper objectMapper;
     private final ResumeMapper resumeMapper;
-    private final InterviewMapper interviewMapper;
 
     /**
-     * 获取所有简历列表
+     * 获取所有简历列表（按 userId 过滤）
      */
-    public List<ResumeListItemDTO> getAllResumes() {
-        List<ResumeEntity> resumes = resumePersistenceService.findAllResumes();
+    public List<ResumeListItemDTO> getAllResumes(Long userId) {
+        List<ResumeEntity> resumes = resumePersistenceService.findAllResumes(userId);
 
         return resumes.stream().map(resume -> {
             // 获取最新分析结果的分数
@@ -56,8 +53,9 @@ public class ResumeHistoryService {
                 lastAnalyzedAt = analysis.getAnalyzedAt();
             }
 
-            // 获取面试次数
-            int interviewCount = interviewPersistenceService.findByResumeId(resume.getId()).size();
+            // 获取语音面试次数（按 userId 过滤）
+            int interviewCount = (int) voiceSessionRepository.countByUserIdAndResumeId(
+                String.valueOf(userId), resume.getId());
 
             // 使用 MapStruct 映射
             return new ResumeListItemDTO(
@@ -78,8 +76,8 @@ public class ResumeHistoryService {
     /**
      * 获取简历详情（包含分析历史）
      */
-    public ResumeDetailDTO getResumeDetail(Long id) {
-        Optional<ResumeEntity> resumeOpt = resumePersistenceService.findById(id);
+    public ResumeDetailDTO getResumeDetail(Long userId, Long id) {
+        Optional<ResumeEntity> resumeOpt = resumePersistenceService.findById(userId, id);
         if (resumeOpt.isEmpty()) {
             throw new BusinessException(ErrorCode.RESUME_NOT_FOUND);
         }
@@ -94,11 +92,6 @@ public class ResumeHistoryService {
             this::extractSuggestions
         );
 
-        // 使用 InterviewMapper 转换面试历史
-        List<InterviewHistoryItemDTO> interviewHistory = interviewMapper.toInterviewHistoryList(
-            interviewPersistenceService.findByResumeId(id)
-        );
-
         return new ResumeDetailDTO(
             resume.getId(),
             resume.getOriginalFilename(),
@@ -110,8 +103,7 @@ public class ResumeHistoryService {
             resume.getResumeText(),
             resume.getAnalyzeStatus(),
             resume.getAnalyzeError(),
-            analysisHistory,
-            interviewHistory
+            analysisHistory
         );
     }
 
@@ -154,8 +146,8 @@ public class ResumeHistoryService {
     /**
      * 导出简历分析报告为PDF
      */
-    public ExportResult exportAnalysisPdf(Long resumeId) {
-        Optional<ResumeEntity> resumeOpt = resumePersistenceService.findById(resumeId);
+    public ExportResult exportAnalysisPdf(Long userId, Long resumeId) {
+        Optional<ResumeEntity> resumeOpt = resumePersistenceService.findById(userId, resumeId);
         if (resumeOpt.isEmpty()) {
             throw new BusinessException(ErrorCode.RESUME_NOT_FOUND);
         }
@@ -182,4 +174,3 @@ public class ResumeHistoryService {
      */
     public record ExportResult(byte[] pdfBytes, String filename) {}
 }
-

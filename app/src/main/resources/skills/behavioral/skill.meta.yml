@@ -1,0 +1,29 @@
+displayName: 行为面模拟
+display:
+  icon: 🎯
+  gradient: from-orange-500 to-pink-500
+  iconBg: bg-orange-100 dark:bg-orange-900/30
+  iconColor: text-orange-600 dark:text-orange-400
+evaluationType: behavioral
+categories:
+  - key: TEAMWORK
+    label: 团队协作与冲突处理
+    priority: CORE
+  - key: PRESSURE
+    label: 压力应对与决策
+    priority: CORE
+  - key: INITIATIVE
+    label: 主动性与成就
+    priority: CORE
+  - key: GROWTH
+    label: 成长与反思
+    priority: NORMAL
+  - key: COMMUNICATION
+    label: 沟通与表达
+    priority: NORMAL
+  - key: LEADERSHIP
+    label: 领导力与影响力
+    priority: NORMAL
+  - key: PROJECT
+    label: 项目/实习经历深挖
+    priority: ALWAYS_ONE

@@ -1,0 +1,87 @@
+# 二次开发说明
+
+本项目基于 [Snailclimb/interview-guide](https://github.com/Snailclimb/interview-guide)（AGPL-3.0）二次开发。
+原项目的架构、教程和基础业务能力归原作者所有；本文档只记录**我在原项目之上新增/改造的内容**。
+
+- 基线：原项目本地 commit `8c80a19`
+- 许可证：AGPL-3.0，详见 [LICENSE](LICENSE)
+
+## 原项目已有能力（非本人实现）
+
+- 简历上传、解析、AI 分析与 PDF 导出
+- 文字面试：Skill 驱动出题、追问、异步评估（已在二次开发中移除）
+- 语音面试：Qwen ASR/TTS 实时对话
+- 知识库与 RAG 问答、pgvector 向量检索（已在二次开发中移除）
+- 多 LLM Provider 管理与默认模型切换
+- 面试日程、限流、Redis Stream 异步任务、Docker 部署
+
+## 我的增量
+
+### 1. 认证与多用户数据隔离
+
+- 新增 `common/auth`：JWT 签发/校验、`SecurityConfig`、`UserPrincipal`、`Role`、`SecurityUtils`；
+- 新增 `modules/auth`：注册、登录、refresh token、`/me`，BCrypt 密码；
+- 前端新增登录/注册页、`AuthContext`、`ProtectedRoute`，Axios 注入 Bearer 并处理 401；
+- Controller / Service / Repository 全面引入 `userId`，实现简历、面试、知识库、RAG 会话的数据隔离。
+
+### 2. Agent 工具与评估能力
+
+- `InterviewTools`：Spring AI `@Tool` 知识库检索与知识库列表；
+- `TokenBudgetCalculator`：字符类型加权的 Token 预算估算；
+- `CoVeVerificationService`：评估结果 LLM 自校验；
+- `RerankerService`：LLM-as-Reranker 对向量粗排结果精排；
+- `RAGCacheService`：检索结果、回答、embedding 三层缓存；
+- behavioral / HR Skill 与对应 Prompt 模板；
+- `UnifiedEvaluationService` 评估链路增强。
+
+### 3. 简历改稿
+
+- `ResumeRewriteService` / `ResumeRewriteProperties`、改写 API、`ResumeRewritePage`；
+- 支持 STAR、量化成果、JD 适配、ATS 优化、综合等模式。
+
+### 4. 异步任务可靠性
+
+- Redis Stream pending 消息恢复；
+- `EvaluateStreamProducer/Consumer` 改造，补充评估状态、错误信息与重试计数。
+
+### 5. 工程化
+
+- `application-prod.yml`：生产 profile、actuator 收敛、日志级别；
+- Dockerfile / docker-compose / nginx 配置调整；
+- `.env.example` 扩展、统一 `ErrorCode` 与 `GlobalExceptionHandler`；
+- 前端请求层统一 token 注入与业务错误处理。
+
+### 6. 测试与质量
+
+- `agent-tests/`：pytest + requests 的 API 自动化测试，覆盖冒烟、认证、基础业务；
+- Mock LLM：OpenAI 兼容的本地 mock 服务，用于无 Key 演示和确定性测试；
+- 全局 `ErrorBoundary`，避免渲染异常导致整页白屏。
+
+### 7. 摄像头监考与行为分
+
+- 前端 `ProctoringCamera`：MediaPipe FaceLandmarker 本机人脸检测，视频不上传；
+- 连续 3 秒无人脸：警告、抓拍、上报 `NO_FACE` 事件；
+- 每 10 秒定时抓拍 `PERIODIC`，不扣分；
+- 后端 `voice_proctor_events` + MinIO 抓拍存储 + `user_consents` 知情同意；
+- 行为分规则：100 分起，每次离开画面 -5、封顶 -20，遮挡镜头 -10；
+- 综合分：技术分 90% + 行为分 10%，无监考数据时等于技术分；
+- 抓拍默认保留 7 天，定时清理，随面试会话删除。
+
+### 8. 产品裁剪（语音优先）
+
+- 移除文字面试的前端路由、页面、入口和后端接口；
+- 移除知识库/问答的前端入口和后端模块；
+- 面试记录改为语音记录 + 复盘入口；
+- 简历详情移除文字面试列表，面试次数改为统计语音面试。
+
+## 实验性 / 未启用
+
+以下能力依赖外部密钥或尚未完成端到端验证，默认不作为演示主线：
+
+- 语音面试：依赖 Qwen ASR/TTS Key；
+- 知识库向量化 / RAG：依赖可用的 embedding Provider；
+- CoVe / Reranker：缺少系统性评测数据，暂不作为效果承诺。
+
+## 运行
+
+见 [README.md](README.md) 的「快速开始」。Mock LLM / demo 模式将在后续补充，用于无密钥演示和确定性测试。

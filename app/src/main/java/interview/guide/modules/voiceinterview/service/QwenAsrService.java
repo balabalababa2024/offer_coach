@@ -117,7 +117,8 @@ public class QwenAsrService {
     @PostConstruct
     public void init() {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            throw new IllegalStateException("API key must be configured before initializing QwenAsrService");
+            log.warn("QwenAsrService API key 未配置，语音面试功能不可用。请在 application.yml 或 .env 中配置 AI_BAILIAN_API_KEY 后重启。");
+            return;
         }
         log.info("QwenAsrService initialized with model: {}, url: {}", model, url);
     }

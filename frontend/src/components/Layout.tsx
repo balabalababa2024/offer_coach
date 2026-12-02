@@ -1,7 +1,8 @@
 import {Link, Outlet, useLocation, useNavigate} from 'react-router-dom';
 import {motion} from 'framer-motion';
-import {Calendar, ChevronRight, Database, FileStack, MessageSquare, Moon, Settings, Sparkles, Sun, Users,} from 'lucide-react';
+import {Calendar, ChevronRight, FileStack, LogOut, Mic, Moon, Settings, Sparkles, Sun, Users, Wand2,} from 'lucide-react';
 import {useTheme} from '../hooks/useTheme';
+import {useAuth} from '../context/AuthContext';
 import {useState} from 'react';
 import UnifiedInterviewModal, {UnifiedInterviewConfig} from './UnifiedInterviewModal';
 
@@ -11,6 +12,7 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   description?: string;
+  onClick?: () => void;
 }
 
 interface NavGroup {
@@ -24,8 +26,8 @@ export default function Layout() {
   const currentPath = location.pathname;
   const {theme, toggleTheme} = useTheme();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [interviewModalPreset, setInterviewModalPreset] = useState<{
-    defaultMode: 'text' | 'voice';
     defaultResumeId?: number;
     title: string;
     subtitle: string;
@@ -34,30 +36,23 @@ export default function Layout() {
 
   const openInterviewModalWithResume = (resumeId: number) => {
     setInterviewModalPreset({
-      defaultMode: 'text',
       defaultResumeId: resumeId,
-      title: '开始模拟面试',
-      subtitle: '配置面试参数，开始练习',
-      startButtonText: '开始面试',
+      title: '开始语音面试',
+      subtitle: '配置语音面试参数，开始练习',
+      startButtonText: '开始语音面试',
+    });
+  };
+
+  const openInterviewModal = () => {
+    setInterviewModalPreset({
+      title: '开始语音面试',
+      subtitle: '配置语音面试参数，开始练习',
+      startButtonText: '开始语音面试',
     });
   };
 
   const handleInterviewStart = (config: UnifiedInterviewConfig) => {
     setInterviewModalPreset(null);
-    if (config.mode === 'text') {
-      navigate('/interview', {
-        state: {
-          resumeId: config.resumeId,
-          interviewConfig: {
-            skillId: config.skillId,
-            difficulty: config.difficulty,
-            questionCount: config.questionCount,
-            llmProvider: config.llmProvider,
-          },
-        },
-      });
-      return;
-    }
 
     const params = new URLSearchParams({
       skillId: config.skillId,
@@ -68,6 +63,7 @@ export default function Layout() {
         voiceConfig: {
           skillId: config.skillId,
           difficulty: config.difficulty,
+          customJdText: config.customJdText,
           techEnabled: true,
           projectEnabled: true,
           hrEnabled: true,
@@ -86,17 +82,10 @@ export default function Layout() {
       title: '面试准备',
       items: [
         { id: 'resumes', path: '/history', label: '简历管理', icon: FileStack, description: '管理简历，AI 分析' },
-        { id: 'interview-hub', path: '/interview-hub', label: '模拟面试', icon: Sparkles, description: '文字/语音面试练习' },
-        { id: 'interviews', path: '/interviews', label: '面试记录', icon: Users, description: '查看面试历史' },
+        { id: 'resume-rewrite', path: '/resume-rewrite', label: '简历润色', icon: Wand2, description: 'AI 逐行改写，STAR 法则' },
+        { id: 'voice-interview', path: '/voice-interview', label: '语音面试', icon: Mic, description: '实时语音面试与复盘', onClick: openInterviewModal },
+        { id: 'interviews', path: '/interviews', label: '面试记录', icon: Users, description: '查看面试历史与复盘' },
         { id: 'interview-schedule', path: '/interview-schedule', label: '面试日程', icon: Calendar, description: '管理面试安排' },
-      ],
-    },
-    {
-      id: 'knowledge',
-      title: '知识库',
-      items: [
-        { id: 'kb-manage', path: '/knowledgebase', label: '知识库管理', icon: Database, description: '管理知识文档' },
-        { id: 'chat', path: '/knowledgebase/chat', label: '问答助手', icon: MessageSquare, description: '基于知识库问答' },
       ],
     },
     {
@@ -117,22 +106,16 @@ export default function Layout() {
         || currentPath.startsWith('/history/')
         || currentPath === '/upload';
     }
-    if (path === '/interview-hub') {
-      return currentPath === '/interview-hub'
-        || currentPath === '/interview'
-        || currentPath.startsWith('/interview/')
-        || currentPath.startsWith('/voice-interview');
-    }
-    if (path === '/knowledgebase') {
-      return currentPath === '/knowledgebase' || currentPath === '/knowledgebase/upload';
+    if (path === '/voice-interview') {
+      return currentPath.startsWith('/voice-interview');
     }
     return currentPath.startsWith(path);
   };
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50 dark:from-slate-900 dark:to-slate-800">
+    <div className="flex min-h-screen bg-gradient-to-br from-cream-50 via-cream-100 to-leaf-50 dark:from-slate-900 dark:to-slate-800">
       {/* 左侧边栏 */}
-      <aside className="w-64 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-700 fixed h-screen left-0 top-0 z-50 flex flex-col">
+      <aside className="w-64 bg-[#FFFDF7]/95 backdrop-blur dark:bg-slate-900 border-r border-cream-200/70 dark:border-slate-700 fixed h-screen left-0 top-0 z-50 flex flex-col">
         {/* Logo */}
         <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
           <Link to="/history" className="flex items-center gap-3">
@@ -179,17 +162,13 @@ export default function Layout() {
                 <div className="space-y-1">
                   {group.items.map((item) => {
                     const active = isActive(item.path);
-
-                    return (
-                      <Link
-                        key={item.id}
-                        to={item.path}
-                        className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
-                          ${active
-                            ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400'
-                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                      >
+                    const itemClassName = `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                      ${active
+                        ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                      }`;
+                    const content = (
+                      <>
                         <div className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors
                           ${active
                             ? 'bg-primary-100 dark:bg-primary-900/50 text-primary-600 dark:text-primary-400'
@@ -198,7 +177,7 @@ export default function Layout() {
                         >
                           <item.icon className="w-5 h-5" />
                         </div>
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 text-left">
                           <span className={`text-sm block ${active ? 'font-semibold' : 'font-medium'}`}>
                             {item.label}
                           </span>
@@ -209,6 +188,20 @@ export default function Layout() {
                           )}
                         </div>
                         {active && <ChevronRight className="w-4 h-4 text-primary-400" />}
+                      </>
+                    );
+
+                    if (item.onClick) {
+                      return (
+                        <button key={item.id} type="button" onClick={item.onClick} className={`w-full ${itemClassName}`}>
+                          {content}
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <Link key={item.id} to={item.path} className={itemClassName}>
+                        {content}
                       </Link>
                     );
                   })}
@@ -218,12 +211,36 @@ export default function Layout() {
           </div>
         </nav>
 
-        {/* 底部信息 */}
+        {/* 底部用户信息 */}
         <div className="p-4 border-t border-slate-100 dark:border-slate-700">
-          <div className="px-3 py-2 bg-gradient-to-r from-primary-50 to-indigo-50 dark:from-primary-900/30 dark:to-slate-800 rounded-xl">
-            <p className="text-xs text-primary-600 dark:text-primary-400 font-medium">AI 面试助手 v1.0</p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Powered by AI</p>
-          </div>
+          {user ? (
+            <div className="flex items-center gap-3 px-2">
+              {/* 头像：首字母 */}
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 shadow">
+                {(user.displayName || user.username || '?').charAt(0).toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-slate-800 dark:text-white truncate">
+                  {user.displayName || user.username}
+                </p>
+                <p className="text-xs text-slate-400 dark:text-slate-500 truncate">
+                  @{user.username}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { logout(); window.location.href = '/login'; }}
+                title="退出登录"
+                className="p-2 text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors shrink-0"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="px-3 py-2 text-xs text-slate-400 dark:text-slate-500 text-center">
+              AI Interview v1.0
+            </div>
+          )}
         </div>
       </aside>
 
@@ -236,7 +253,7 @@ export default function Layout() {
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.3 }}
         >
-          <Outlet context={{ openInterviewModalWithResume }} />
+          <Outlet context={{ openInterviewModalWithResume, openInterviewModal }} />
         </motion.div>
       </main>
 
@@ -245,12 +262,10 @@ export default function Layout() {
         isOpen={interviewModalPreset !== null}
         onClose={() => setInterviewModalPreset(null)}
         onStart={handleInterviewStart}
-        defaultMode={interviewModalPreset?.defaultMode || 'text'}
         defaultResumeId={interviewModalPreset?.defaultResumeId}
-        hideModeSwitch={interviewModalPreset?.defaultResumeId == null}
-        title={interviewModalPreset?.title || '开始模拟面试'}
-        subtitle={interviewModalPreset?.subtitle || '选择面试模式和主题，快速开始'}
-        startButtonText={interviewModalPreset?.startButtonText || '开始面试'}
+        title={interviewModalPreset?.title || '开始语音面试'}
+        subtitle={interviewModalPreset?.subtitle || '配置语音面试参数，开始练习'}
+        startButtonText={interviewModalPreset?.startButtonText || '开始语音面试'}
       />
     </div>
   );

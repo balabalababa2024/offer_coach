@@ -16,7 +16,7 @@ interface InterviewListItemProps {
 const statusConfig: Record<InterviewStatus, { label: string; className: string }> = {
   PENDING: {
     label: '待面试',
-    className: 'bg-blue-500/10 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-300/30 dark:border-blue-400/30',
+    className: 'bg-primary-500/10 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 border border-primary-300/30 dark:border-primary-400/30',
   },
   COMPLETED: {
     label: '已完成',

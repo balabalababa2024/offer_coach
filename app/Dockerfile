@@ -52,4 +52,4 @@ COPY --from=builder /workspace/app/build/libs/*.jar app.jar
 EXPOSE 8080
 
 # 容器启动时执行的命令
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

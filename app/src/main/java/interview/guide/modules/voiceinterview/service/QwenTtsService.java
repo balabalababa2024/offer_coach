@@ -93,7 +93,8 @@ public class QwenTtsService {
     @PostConstruct
     public void init() {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            throw new IllegalStateException("API key must be configured before initializing QwenTtsService");
+            log.warn("QwenTtsService API key 未配置，语音面试功能不可用。请配置 AI_BAILIAN_API_KEY 后重启。");
+            return;
         }
         log.info("QwenTtsService initialized with model: {}, voice: {}, sampleRate: {}Hz",
                  model, voice, sampleRate);

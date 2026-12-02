@@ -111,7 +111,7 @@ export default function VoiceInterviewEvaluationPage() {
       sessionId: sessionId!,
       totalQuestions: evaluation.totalQuestions,
       status: 'COMPLETED',
-      overallScore: evaluation.overallScore,
+      overallScore: evaluation.finalScore ?? evaluation.overallScore,
       overallFeedback: evaluation.overallFeedback,
       createdAt: '',
       completedAt: '',
@@ -192,6 +192,28 @@ export default function VoiceInterviewEvaluationPage() {
             <p className="text-sm text-slate-500 dark:text-slate-400">语音会话 ID: {sessionId}</p>
           </div>
         </div>
+        {evaluation.proctoringApplied && (
+          <div className="mb-6 rounded-2xl border border-primary-100 bg-cream-50/90 p-5 dark:border-primary-900/40 dark:bg-slate-800">
+            <p className="font-semibold text-primary-900 dark:text-primary-100">面试行为表现</p>
+            <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">技术分</p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-white">{evaluation.overallScore}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">行为分</p>
+                <p className="text-2xl font-bold text-primary-700 dark:text-primary-300">{evaluation.behaviorScore ?? 100}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">综合分</p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-white">{evaluation.finalScore ?? evaluation.overallScore}</p>
+              </div>
+            </div>
+            <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+              摄像头共记录 {evaluation.proctorEventCount ?? 0} 次离开画面事件，行为分按 90% 技术分 + 10% 行为分计入综合分。
+            </p>
+          </div>
+        )}
         <InterviewDetailPanel interview={interviewDetail} />
       </div>
     </div>

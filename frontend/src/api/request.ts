@@ -3,6 +3,7 @@ import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 declare module 'axios' {
   interface AxiosRequestConfig {
     skipResultTransform?: boolean;
+    skipAuthRedirect?: boolean;
   }
 }
 
@@ -16,13 +17,64 @@ export interface Result<T = unknown> {
 }
 
 const SUCCESS_CODE = 200;
+const UNAUTHORIZED_CODES = new Set([401, 12006, 12007, 12008]);
 const RESULT_BLOB_PARSE_LIMIT = 64 * 1024;
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
+const ACCESS_TOKEN_KEY = 'interview_access_token';
+
+/** 当前模块内的授权状态 */
+export const authStorage = {
+  getAccessToken(): string | null {
+    return localStorage.getItem(ACCESS_TOKEN_KEY);
+  },
+  setAccessToken(token: string | null): void {
+    if (token) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+    }
+  },
+  clear(): void {
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+  },
+};
+
+/**
+ * 处理未授权：清 token + 跳登录页并保存 return 地址。
+ * 使用 window.location 硬跳以确保所有 pending 请求都被打断。
+ */
+function handleUnauthorized() {
+  const token = authStorage.getAccessToken();
+  if (!token) {
+    // 已经没 token 了，避免死循环
+    const path = window.location.pathname;
+    if (path !== '/login' && path !== '/register') {
+      window.location.href = '/login';
+    }
+    return;
+  }
+
+  authStorage.clear();
+  const returnUrl = encodeURIComponent(
+    `${window.location.pathname}${window.location.search}`
+  );
+  window.location.href = `/login?returnUrl=${returnUrl}`;
+}
+
 const instance: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 60000,
+});
+
+// 请求拦截器：注入 Bearer token
+instance.interceptors.request.use((config) => {
+  const token = authStorage.getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -125,7 +177,14 @@ instance.interceptors.response.use(
         response.data = result.data;
         return response;
       }
-      // 失败：直接抛出 message
+
+      // 未授权类错误 → 清 token + 跳登录
+      if (UNAUTHORIZED_CODES.has(result.code) && !response.config.skipAuthRedirect) {
+        handleUnauthorized();
+        return Promise.reject(new Error(result.message || '未登录或令牌已过期'));
+      }
+
+      // 其他业务错误：直接抛出 message
       return Promise.reject(new Error(result.message || '请求失败'));
     }
     

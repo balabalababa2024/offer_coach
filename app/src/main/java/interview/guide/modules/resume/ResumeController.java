@@ -1,11 +1,13 @@
 package interview.guide.modules.resume;
 
 import interview.guide.common.annotation.RateLimit;
+import interview.guide.common.auth.SecurityUtils;
 import interview.guide.common.result.Result;
 import interview.guide.modules.resume.model.ResumeDetailDTO;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
 import interview.guide.modules.resume.service.ResumeDeleteService;
 import interview.guide.modules.resume.service.ResumeHistoryService;
+import interview.guide.modules.resume.service.ResumeRewriteService;
 import interview.guide.modules.resume.service.ResumeUploadService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -39,6 +42,7 @@ public class ResumeController {
     private final ResumeUploadService uploadService;
     private final ResumeDeleteService deleteService;
     private final ResumeHistoryService historyService;
+    private final ResumeRewriteService rewriteService;
 
     /**
      * 上传简历并获取分析结果
@@ -50,7 +54,8 @@ public class ResumeController {
     @RateLimit(dimension = RateLimit.Dimension.GLOBAL, count = 5)
     @RateLimit(dimension = RateLimit.Dimension.IP, count = 5)
     public Result<Map<String, Object>> uploadAndAnalyze(@RequestParam("file") MultipartFile file) {
-        Map<String, Object> result = uploadService.uploadAndAnalyze(file);
+        Long userId = SecurityUtils.currentUserId();
+        Map<String, Object> result = uploadService.uploadAndAnalyze(userId, file);
         boolean isDuplicate = (Boolean) result.get("duplicate");
         if (isDuplicate) {
             return Result.success("检测到相同简历，已返回历史分析结果", result);
@@ -63,7 +68,8 @@ public class ResumeController {
      */
     @GetMapping("/api/resumes")
     public Result<List<ResumeListItemDTO>> getAllResumes() {
-        List<ResumeListItemDTO> resumes = historyService.getAllResumes();
+        Long userId = SecurityUtils.currentUserId();
+        List<ResumeListItemDTO> resumes = historyService.getAllResumes(userId);
         return Result.success(resumes);
     }
 
@@ -72,7 +78,8 @@ public class ResumeController {
      */
     @GetMapping("/api/resumes/{id}/detail")
     public Result<ResumeDetailDTO> getResumeDetail(@PathVariable Long id) {
-        ResumeDetailDTO detail = historyService.getResumeDetail(id);
+        Long userId = SecurityUtils.currentUserId();
+        ResumeDetailDTO detail = historyService.getResumeDetail(userId, id);
         return Result.success(detail);
     }
 
@@ -82,7 +89,8 @@ public class ResumeController {
     @GetMapping("/api/resumes/{id}/export")
     public ResponseEntity<byte[]> exportAnalysisPdf(@PathVariable Long id) {
         try {
-            var result = historyService.exportAnalysisPdf(id);
+            Long userId = SecurityUtils.currentUserId();
+            var result = historyService.exportAnalysisPdf(userId, id);
             String filename = URLEncoder.encode(result.filename(), StandardCharsets.UTF_8);
 
             return ResponseEntity.ok()
@@ -103,7 +111,8 @@ public class ResumeController {
      */
     @DeleteMapping("/api/resumes/{id}")
     public Result<Void> deleteResume(@PathVariable Long id) {
-        deleteService.deleteResume(id);
+        Long userId = SecurityUtils.currentUserId();
+        deleteService.deleteResume(userId, id);
         return Result.success(null);
     }
 
@@ -118,7 +127,8 @@ public class ResumeController {
     @RateLimit(dimension = RateLimit.Dimension.GLOBAL, count = 2)
     @RateLimit(dimension = RateLimit.Dimension.IP, count = 2)
     public Result<Void> reanalyze(@PathVariable Long id) {
-        uploadService.reanalyze(id);
+        Long userId = SecurityUtils.currentUserId();
+        uploadService.reanalyze(userId, id);
         return Result.success(null);
     }
 
@@ -131,6 +141,49 @@ public class ResumeController {
             "status", "UP",
             "service", "AI Interview Platform - Resume Service"
         ));
+    }
+
+    /**
+     * 获取简历改写支持的模式列表
+     */
+    @GetMapping("/api/resumes/rewrite-modes")
+    public Result<Map<String, String>> getRewriteModes() {
+        return Result.success(rewriteService.getAvailableModes());
+    }
+
+    /**
+     * 简历改写（直接传简历文本）
+     */
+    @PostMapping("/api/resumes/rewrite")
+    @RateLimit(dimension = RateLimit.Dimension.GLOBAL, count = 5)
+    @RateLimit(dimension = RateLimit.Dimension.IP, count = 5)
+    public Result<ResumeRewriteService.ResumeRewriteResponse> rewrite(
+            @RequestBody ResumeRewriteService.RewriteRequest request) {
+        ResumeRewriteService.ResumeRewriteResponse response = rewriteService.rewrite(request);
+        return Result.success(response);
+    }
+
+    /**
+     * 简历改写（基于已上传的简历 ID）
+     */
+    @PostMapping("/api/resumes/{id}/rewrite")
+    @RateLimit(dimension = RateLimit.Dimension.GLOBAL, count = 5)
+    @RateLimit(dimension = RateLimit.Dimension.IP, count = 5)
+    public Result<ResumeRewriteService.ResumeRewriteResponse> rewriteExisting(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> params) {
+        Long userId = SecurityUtils.currentUserId();
+        ResumeDetailDTO detail = historyService.getResumeDetail(userId, id);
+        String resumeText = detail.resumeText();
+
+        String mode = params != null && params.get("mode") != null ? params.get("mode").toString() : null;
+        String jdText = params != null && params.get("jdText") != null ? params.get("jdText").toString() : null;
+
+        ResumeRewriteService.RewriteRequest request = new ResumeRewriteService.RewriteRequest(
+            resumeText, mode, jdText, null
+        );
+        ResumeRewriteService.ResumeRewriteResponse response = rewriteService.rewrite(request);
+        return Result.success(response);
     }
 
 }
