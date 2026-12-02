@@ -178,6 +178,10 @@ cd agent-tests && pytest -m "not slow"
 
 # 需要 Redis + MinIO 的慢用例（语音监考、录音导入）
 cd agent-tests && pytest -m slow
+
+# 只读接口性能冒烟（需要 Locust）
+locust -f agent-tests/perf/locustfile.py \
+  --headless -u 10 -r 2 -t 30s --host http://localhost:8080
 ```
 
 API 测试覆盖：
@@ -231,7 +235,8 @@ docker/                      数据库初始化脚本
 - [x] 面试日程关联 JD / 简历、一键模拟
 - [x] 错题清单（按错误次数 / 日期排序）
 - [x] CI 与安全基础测试（受保护路由、JWT 篡改、IDOR）
-- [ ] E2E、性能冒烟、漏洞扫描
+- [x] 只读接口性能冒烟（Locust）
+- [ ] 浏览器 E2E、依赖漏洞扫描
 
 ## 文档
 

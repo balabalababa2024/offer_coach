@@ -14,6 +14,10 @@ agent-tests/
 ├── mock-llm/
 │   ├── server.py          # OpenAI 兼容的 Mock LLM（端口 1234）
 │   └── README.md
+├── perf/
+│   ├── locustfile.py      # 只读接口性能冒烟
+│   ├── requirements.txt
+│   └── README.md
 └── tests/
     ├── test_health.py     # 健康检查 / 冒烟
     ├── test_auth.py       # 注册、登录、token、未授权访问
@@ -37,6 +41,7 @@ agent-tests/
 | 语音监考 | `test_proctoring.py` | 创建语音会话、上报离屏事件、抓拍、知情同意、删除清理 |
 | 录音导入 | `test_audio_import.py` | 上传音频、异步转写、列表、删除 |
 | 错题清单 | `test_wrong_questions.py` | 手动标记、按次数/日期排序、取消标记 |
+| 性能冒烟 | `perf/locustfile.py` | 登录 + 主要只读列表接口短时并发 |
 | 语音 / 复盘 | 待补 | 自动评分聚合、评估详情 |
 
 ## 前置条件
@@ -89,6 +94,16 @@ pytest -m slow
 ```bash
 pytest
 ```
+
+性能冒烟（需要 Locust，且后端依赖可用）：
+
+```bash
+pip install -r agent-tests/perf/requirements.txt
+locust -f agent-tests/perf/locustfile.py \
+  --headless -u 10 -r 2 -t 30s --host http://localhost:8080
+```
+
+详见 [perf/README.md](perf/README.md)。
 
 ## 环境变量
 
