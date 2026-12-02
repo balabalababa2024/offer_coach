@@ -47,4 +47,4 @@ API 慢用例依赖 PostgreSQL / Redis / MinIO，当前在本地执行，后续�
 - 摄像头人脸检测目前靠手工/假摄像头验证，缺少浏览器 E2E；
 - 录音导入真实 Whisper 转写未纳入自动化；
 - 性能冒烟目前只覆盖只读接口；
-- 安全扫描（依赖 CVE、OWASP ZAP）尚未接入。
+- 前端生产依赖已通过 `pnpm audit --prod`（0 漏洞），后端 Gradle 依赖 CVE 扫描和 OWASP ZAP 尚未接入。

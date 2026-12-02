@@ -34,6 +34,7 @@
 - [ ] `cd agent-tests && pytest -m "not slow"` 通过
 - [ ] 关键慢用例在预发环境通过（监考、录音、错题）
 - [ ] 只读接口 Locust 冒烟错误率 < 1%（可选）
+- [ ] 前端生产依赖审计通过：`cd frontend && pnpm audit --prod --registry=https://registry.npmjs.org`
 - [ ] 登录、语音面试、录音复盘、日程、错题清单手工冒烟
 - [ ] `/actuator/health` 返回 UP
 - [ ] 日志包含 `traceId`，无敏感信息
