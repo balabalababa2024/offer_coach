@@ -10,10 +10,21 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface InterviewScheduleRepository extends JpaRepository<InterviewScheduleEntity, Long> {
     List<InterviewScheduleEntity> findByStatusAndInterviewTimeBefore(InterviewStatus status, LocalDateTime time);
+
+    Optional<InterviewScheduleEntity> findByIdAndUserId(Long id, String userId);
+
+    List<InterviewScheduleEntity> findByUserIdOrderByInterviewTimeAsc(String userId);
+
+    List<InterviewScheduleEntity> findByUserIdAndStatusOrderByInterviewTimeAsc(
+        String userId, InterviewStatus status);
+
+    List<InterviewScheduleEntity> findByUserIdAndInterviewTimeBetweenOrderByInterviewTimeAsc(
+        String userId, LocalDateTime start, LocalDateTime end);
 
     List<InterviewScheduleEntity> findByStatus(InterviewStatus status);
 

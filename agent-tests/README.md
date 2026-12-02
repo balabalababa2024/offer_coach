@@ -17,6 +17,7 @@ agent-tests/
 └── tests/
     ├── test_health.py     # 健康检查 / 冒烟
     ├── test_auth.py       # 注册、登录、token、未授权访问
+    ├── test_security.py   # 受保护路由、JWT 篡改、日程 IDOR
     ├── test_basic_apis.py # 简历、技能、日程列表
     ├── test_schedule.py   # 日程 JD / 简历关联
     ├── test_proctoring.py # 语音会话、摄像头事件、抓拍、知情同意（slow）
@@ -30,6 +31,7 @@ agent-tests/
 |---|---|---|
 | 冒烟 | `test_health.py` | 进程可达、依赖健康检查（依赖未启动自动跳过）、OpenAPI 文档（需登录） |
 | 认证层 | `test_auth.py` | 注册、重复注册、错误密码、登录、`/me`、无 token 401 |
+| 安全边界 | `test_security.py` | 受保护路由、JWT 篡改、跨用户日程 IDOR |
 | 基础业务层 | `test_basic_apis.py` | 简历/技能/日程列表接口可用 |
 | 日程增强 | `test_schedule.py` | 日程 JD / 简历字段持久化 |
 | 语音监考 | `test_proctoring.py` | 创建语音会话、上报离屏事件、抓拍、知情同意、删除清理 |
@@ -119,6 +121,6 @@ BASE_URL=http://localhost:8080 pytest -m "not slow"
 
 - 前端 UI / 浏览器测试
 - 语音评估 / 复盘（待补）
-- 错题清单（待开发）
+- 错题自动聚合（评分 < 60）的带评估数据用例
 - 知识库向量化 / RAG（已移除）
 - LLM 输出质量的断言（当前只验证接口结构）

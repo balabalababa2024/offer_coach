@@ -16,6 +16,11 @@ def test_backend_is_reachable(api):
     assert isinstance(response.json(), dict)
 
 
+def test_trace_id_header(api):
+    response = api.get("/actuator/health")
+    assert response.headers.get("X-Request-Id")
+
+
 def test_dependencies_are_healthy(api):
     response = api.get("/actuator/health")
     if response.status_code != 200:

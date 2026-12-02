@@ -1,5 +1,7 @@
 # 面试复盘 · AI 语音面试教练
 
+[![CI](https://github.com/balabalababa2024/offer_coach/actions/workflows/ci.yml/badge.svg)](https://github.com/balabalababa2024/offer_coach/actions/workflows/ci.yml)
+
 > 基于 [Snailclimb/interview-guide](https://github.com/Snailclimb/interview-guide)（AGPL-3.0）二次开发，聚焦 **语音面试 + 复盘闭环**。
 
 ## 项目定位
@@ -226,7 +228,14 @@ docker/                      数据库初始化脚本
 - [x] 外部录音导入与转写（Mock / Whisper Provider）
 - [x] 面试日程关联 JD / 简历、一键模拟
 - [x] 错题清单（按错误次数 / 日期排序）
-- [ ] CI、安全测试、E2E、性能冒烟
+- [x] CI 与安全基础测试（受保护路由、JWT 篡改、IDOR）
+- [ ] E2E、性能冒烟、漏洞扫描
+
+## 文档
+
+- [测试策略](docs/test-strategy.md)
+- [上线检查清单](docs/deployment-checklist.md)
+- [二次开发说明](MY_CHANGES.md)
 
 ## 隐私与合规
 

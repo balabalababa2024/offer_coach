@@ -1,5 +1,6 @@
 package interview.guide.modules.interviewschedule;
 
+import interview.guide.common.auth.SecurityUtils;
 import interview.guide.common.result.Result;
 import interview.guide.modules.interviewschedule.model.CreateInterviewRequest;
 import interview.guide.modules.interviewschedule.model.InterviewScheduleDTO;
@@ -61,7 +62,8 @@ public class InterviewScheduleController {
     @PostMapping
     public Result<InterviewScheduleDTO> create(@Valid @RequestBody CreateInterviewRequest request) {
         log.info("创建面试记录: {} - {}", request.getCompanyName(), request.getPosition());
-        InterviewScheduleDTO dto = scheduleService.create(request);
+        InterviewScheduleDTO dto = scheduleService.create(
+            SecurityUtils.currentUserExternalId(), request);
         return Result.success(dto);
     }
 
@@ -73,7 +75,8 @@ public class InterviewScheduleController {
      */
     @GetMapping("/{id}")
     public Result<InterviewScheduleDTO> getById(@PathVariable Long id) {
-        InterviewScheduleDTO dto = scheduleService.getById(id);
+        InterviewScheduleDTO dto = scheduleService.getById(
+            SecurityUtils.currentUserExternalId(), id);
         return Result.success(dto);
     }
 
@@ -91,7 +94,8 @@ public class InterviewScheduleController {
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end
     ) {
-        List<InterviewScheduleDTO> list = scheduleService.getAll(status, start, end);
+        List<InterviewScheduleDTO> list = scheduleService.getAll(
+            SecurityUtils.currentUserExternalId(), status, start, end);
         return Result.success(list);
     }
 
@@ -108,7 +112,8 @@ public class InterviewScheduleController {
         @Valid @RequestBody CreateInterviewRequest request
     ) {
         log.info("更新面试记录: ID={}", id);
-        InterviewScheduleDTO dto = scheduleService.update(id, request);
+        InterviewScheduleDTO dto = scheduleService.update(
+            SecurityUtils.currentUserExternalId(), id, request);
         return Result.success(dto);
     }
 
@@ -121,7 +126,7 @@ public class InterviewScheduleController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         log.info("删除面试记录: ID={}", id);
-        scheduleService.delete(id);
+        scheduleService.delete(SecurityUtils.currentUserExternalId(), id);
         return Result.success(null);
     }
 
@@ -138,7 +143,8 @@ public class InterviewScheduleController {
         @RequestParam InterviewStatus status
     ) {
         log.info("更新面试状态: ID={}, status={}", id, status);
-        InterviewScheduleDTO dto = scheduleService.updateStatus(id, status);
+        InterviewScheduleDTO dto = scheduleService.updateStatus(
+            SecurityUtils.currentUserExternalId(), id, status);
         return Result.success(dto);
     }
 }
