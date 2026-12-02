@@ -17,6 +17,7 @@
 | API 自动化 | pytest + requests | 健康检查、认证、基础业务、安全边界、监考、录音、错题 | `cd agent-tests && pytest -m "not slow"` / `pytest -m slow` |
 | 前端构建 | TypeScript + Vite | 类型检查、生产构建 | `cd frontend && pnpm build` |
 | 浏览器冒烟 | Playwright | 登录、保留页面渲染 | `python agent-tests/e2e/ui_smoke.py` |
+| 依赖安全 | OSV API / pnpm audit | 后端 Gradle 运行时依赖、前端生产依赖 | `python agent-tests/security/osv_scan.py` |
 | 手工 E2E | 浏览器 + 假摄像头 | 摄像头监考、语音对话 | 见 README |
 | 性能冒烟 | Locust | 登录 + 简历/面试/日程/录音/错题列表 | `locust -f agent-tests/perf/locustfile.py` |
 
@@ -48,4 +49,4 @@ API 慢用例依赖 PostgreSQL / Redis / MinIO，当前在本地执行，后续�
 - 页面级浏览器冒烟已覆盖；摄像头人脸检测和语音对话仍靠手工/假摄像头验证；
 - 录音导入真实 Whisper 转写未纳入自动化；
 - 性能冒烟目前只覆盖只读接口；
-- 前端生产依赖已通过 `pnpm audit --prod`（0 漏洞），后端 Gradle 依赖 CVE 扫描和 OWASP ZAP 尚未接入。
+- 前后端生产依赖已分别通过 OSV / pnpm audit（0 已知漏洞），OWASP ZAP 动态扫描尚未接入。

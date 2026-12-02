@@ -36,6 +36,7 @@
 - [ ] 只读接口 Locust 冒烟错误率 < 1%（可选）
 - [ ] 页面冒烟通过：`python agent-tests/e2e/ui_smoke.py`
 - [ ] 前端生产依赖审计通过：`cd frontend && pnpm audit --prod --registry=https://registry.npmjs.org`
+- [ ] 后端依赖扫描通过：`python agent-tests/security/osv_scan.py`
 - [ ] 登录、语音面试、录音复盘、日程、错题清单手工冒烟
 - [ ] `/actuator/health` 返回 UP
 - [ ] 日志包含 `traceId`，无敏感信息

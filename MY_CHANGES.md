@@ -86,7 +86,8 @@
 - 新增安全测试：受保护路由表、JWT 篡改、日程 IDOR；
 - 新增 `TraceIdFilter`，日志统一输出 `traceId`，响应回传 `X-Request-Id`；
 - 新增 GitHub Actions：后端单测 + 前端构建；
-- 新增测试策略、上线检查清单文档。
+- 新增测试策略、上线检查清单文档；
+- 前端依赖升级并清零 `pnpm audit` 漏洞；后端引入 OSV 依赖扫描，升级 Spring Framework、Tomcat、Netty、Jackson、PostgreSQL、Tika、BouncyCastle 等补丁版本后清零。
 
 ### 11. 产品裁剪（语音优先）
 

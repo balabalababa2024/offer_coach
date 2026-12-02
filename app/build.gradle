@@ -12,6 +12,15 @@ plugins {
 group = 'com.interview'
 version = '0.0.1-SNAPSHOT'
 
+// Spring Boot 4.1.0 的依赖补丁版本（OSV 扫描命中项）
+ext['spring-framework.version'] = '7.0.9'
+ext['tomcat.version'] = '11.0.25'
+ext['netty.version'] = '4.2.17.Final'
+ext['postgresql.version'] = '42.7.12'
+ext['jackson-2-bom.version'] = '2.21.7'
+ext['jackson-bom.version'] = '3.1.7'
+ext['log4j2.version'] = '2.25.5'
+
 repositories {
     maven { url = uri('https://maven.aliyun.com/repository/public/') }
     maven { url = uri('https://maven.aliyun.com/repository/spring/') }
@@ -33,7 +42,7 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
 
     // JWT (Nimbus JOSE-JWT) — 手动解析 JWT + 自定义 Filter，避免 Boot 版本迁移时 OAuth2 starter 兼容问题
-    implementation 'com.nimbusds:nimbus-jose-jwt:9.39'
+    implementation 'com.nimbusds:nimbus-jose-jwt:10.0.2'
 
     // H2 Database for testing
     testRuntimeOnly 'com.h2database:h2'
@@ -98,6 +107,16 @@ dependencies {
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+// Tika 传递依赖的已修复版本（OSV 扫描命中项）
+configurations.configureEach {
+    resolutionStrategy {
+        force 'org.jsoup:jsoup:1.23.2'
+        force 'com.github.junrar:junrar:7.6.1'
+        force 'org.bouncycastle:bcprov-jdk18on:1.85'
+        force 'org.bouncycastle:bcpkix-jdk18on:1.85'
     }
 }
 

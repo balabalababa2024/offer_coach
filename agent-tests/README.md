@@ -22,6 +22,9 @@ agent-tests/
 │   ├── locustfile.py      # 只读接口性能冒烟
 │   ├── requirements.txt
 │   └── README.md
+├── security/
+│   ├── osv_scan.py        # Gradle 依赖 OSV 漏洞扫描
+│   └── README.md
 └── tests/
     ├── test_health.py     # 健康检查 / 冒烟
     ├── test_auth.py       # 注册、登录、token、未授权访问
@@ -47,6 +50,7 @@ agent-tests/
 | 错题清单 | `test_wrong_questions.py` | 手动标记、按次数/日期排序、取消标记 |
 | 页面冒烟 | `e2e/ui_smoke.py` | 登录 + 8 个保留页面渲染 |
 | 性能冒烟 | `perf/locustfile.py` | 登录 + 主要只读列表接口短时并发 |
+| 依赖安全 | `security/osv_scan.py` | Gradle 运行时依赖的 OSV 漏洞扫描 |
 | 语音 / 复盘 | 待补 | 自动评分聚合、评估详情 |
 
 ## 前置条件
@@ -119,6 +123,14 @@ python agent-tests/e2e/ui_smoke.py
 ```
 
 详见 [e2e/README.md](e2e/README.md)。
+
+后端依赖漏洞扫描：
+
+```bash
+python agent-tests/security/osv_scan.py
+```
+
+详见 [security/README.md](security/README.md)。
 
 ## 环境变量
 

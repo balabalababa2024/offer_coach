@@ -185,6 +185,9 @@ locust -f agent-tests/perf/locustfile.py \
 
 # 页面级浏览器冒烟（需要前后端已启动）
 python agent-tests/e2e/ui_smoke.py
+
+# 后端 Gradle 依赖漏洞扫描
+python agent-tests/security/osv_scan.py
 ```
 
 API 测试覆盖：
@@ -241,7 +244,8 @@ docker/                      数据库初始化脚本
 - [x] 只读接口性能冒烟（Locust）
 - [x] 前端生产依赖漏洞清零（`pnpm audit`）
 - [x] 页面级浏览器冒烟（Playwright）
-- [ ] 语音/摄像头全链路 E2E、后端依赖漏洞扫描
+- [x] 前后端依赖漏洞扫描（OSV / pnpm audit）
+- [ ] 语音/摄像头全链路 E2E
 
 ## 文档
 
