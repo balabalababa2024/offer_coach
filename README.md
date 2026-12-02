@@ -182,6 +182,9 @@ cd agent-tests && pytest -m slow
 # 只读接口性能冒烟（需要 Locust）
 locust -f agent-tests/perf/locustfile.py \
   --headless -u 10 -r 2 -t 30s --host http://localhost:8080
+
+# 页面级浏览器冒烟（需要前后端已启动）
+python agent-tests/e2e/ui_smoke.py
 ```
 
 API 测试覆盖：
@@ -237,7 +240,8 @@ docker/                      数据库初始化脚本
 - [x] CI 与安全基础测试（受保护路由、JWT 篡改、IDOR）
 - [x] 只读接口性能冒烟（Locust）
 - [x] 前端生产依赖漏洞清零（`pnpm audit`）
-- [ ] 浏览器 E2E、后端依赖漏洞扫描
+- [x] 页面级浏览器冒烟（Playwright）
+- [ ] 语音/摄像头全链路 E2E、后端依赖漏洞扫描
 
 ## 文档
 

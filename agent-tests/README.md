@@ -14,6 +14,10 @@ agent-tests/
 ├── mock-llm/
 │   ├── server.py          # OpenAI 兼容的 Mock LLM（端口 1234）
 │   └── README.md
+├── e2e/
+│   ├── ui_smoke.py        # Playwright 页面级冒烟
+│   ├── requirements.txt
+│   └── README.md
 ├── perf/
 │   ├── locustfile.py      # 只读接口性能冒烟
 │   ├── requirements.txt
@@ -41,6 +45,7 @@ agent-tests/
 | 语音监考 | `test_proctoring.py` | 创建语音会话、上报离屏事件、抓拍、知情同意、删除清理 |
 | 录音导入 | `test_audio_import.py` | 上传音频、异步转写、列表、删除 |
 | 错题清单 | `test_wrong_questions.py` | 手动标记、按次数/日期排序、取消标记 |
+| 页面冒烟 | `e2e/ui_smoke.py` | 登录 + 8 个保留页面渲染 |
 | 性能冒烟 | `perf/locustfile.py` | 登录 + 主要只读列表接口短时并发 |
 | 语音 / 复盘 | 待补 | 自动评分聚合、评估详情 |
 
@@ -104,6 +109,16 @@ locust -f agent-tests/perf/locustfile.py \
 ```
 
 详见 [perf/README.md](perf/README.md)。
+
+页面级浏览器冒烟（需要前后端已启动）：
+
+```bash
+pip install -r agent-tests/e2e/requirements.txt
+python -m playwright install chromium
+python agent-tests/e2e/ui_smoke.py
+```
+
+详见 [e2e/README.md](e2e/README.md)。
 
 ## 环境变量
 
