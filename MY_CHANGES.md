@@ -22,15 +22,12 @@
 - 新增 `common/auth`：JWT 签发/校验、`SecurityConfig`、`UserPrincipal`、`Role`、`SecurityUtils`；
 - 新增 `modules/auth`：注册、登录、refresh token、`/me`，BCrypt 密码；
 - 前端新增登录/注册页、`AuthContext`、`ProtectedRoute`，Axios 注入 Bearer 并处理 401；
-- Controller / Service / Repository 全面引入 `userId`，实现简历、面试、知识库、RAG 会话的数据隔离。
+- Controller / Service / Repository 引入 `userId`，实现简历、语音面试、日程、录音导入、错题清单的数据隔离。
 
-### 2. Agent 工具与评估能力
+### 2. 评估链路增强
 
-- `InterviewTools`：Spring AI `@Tool` 知识库检索与知识库列表；
 - `TokenBudgetCalculator`：字符类型加权的 Token 预算估算；
 - `CoVeVerificationService`：评估结果 LLM 自校验；
-- `RerankerService`：LLM-as-Reranker 对向量粗排结果精排；
-- `RAGCacheService`：检索结果、回答、embedding 三层缓存；
 - behavioral / HR Skill 与对应 Prompt 模板；
 - `UnifiedEvaluationService` 评估链路增强。
 
@@ -53,8 +50,9 @@
 
 ### 6. 测试与质量
 
-- `agent-tests/`：pytest + requests 的 API 自动化测试，覆盖冒烟、认证、基础业务；
+- `agent-tests/`：pytest + requests 的 API 自动化测试，覆盖冒烟、认证、安全边界、基础业务、日程、语音监考、录音导入、错题清单；
 - Mock LLM：OpenAI 兼容的本地 mock 服务，用于无 Key 演示和确定性测试；
+- GitHub Actions：后端单测 + 前端构建；
 - 全局 `ErrorBoundary`，避免渲染异常导致整页白屏。
 
 ### 7. 摄像头监考与行为分
@@ -102,9 +100,8 @@
 以下能力依赖外部密钥或尚未完成端到端验证，默认不作为演示主线：
 
 - 语音面试：依赖 Qwen ASR/TTS Key；
-- 知识库向量化 / RAG：依赖可用的 embedding Provider；
-- CoVe / Reranker：缺少系统性评测数据，暂不作为效果承诺。
+- CoVe 自校验：缺少系统性评测数据，暂不作为效果承诺。
 
 ## 运行
 
-见 [README.md](README.md) 的「快速开始」。Mock LLM / demo 模式将在后续补充，用于无密钥演示和确定性测试。
+见 [README.md](README.md) 的「快速开始」。Mock LLM 与 API 测试的使用方式见 [agent-tests/README.md](agent-tests/README.md)。
