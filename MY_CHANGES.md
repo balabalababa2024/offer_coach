@@ -87,6 +87,7 @@
 - 新增 `TraceIdFilter`，日志统一输出 `traceId`，响应回传 `X-Request-Id`；
 - 新增 GitHub Actions：后端单测 + 前端构建；
 - 新增测试策略、上线检查清单文档；
+- 语音 WebSocket 握手增加 JWT 校验和会话归属校验，阻止未登录或跨用户连接；
 - 前端依赖升级并清零 `pnpm audit` 漏洞；后端引入 OSV 依赖扫描，升级 Spring Framework、Tomcat、Netty、Jackson、PostgreSQL、Tika、BouncyCastle 等补丁版本后清零。
 
 ### 11. 产品裁剪（语音优先）

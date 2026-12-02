@@ -7,6 +7,7 @@ import InterviewPageHeader from '../components/InterviewPageHeader';
 import RealtimeSubtitle from '../components/RealtimeSubtitle';
 import ProctoringCamera from '../components/ProctoringCamera';
 import { skillApi, type SkillDTO } from '../api/skill';
+import { authStorage } from '../api/request';
 import { getTemplateName } from '../utils/voiceInterview';
 import {
   voiceInterviewApi,
@@ -507,7 +508,11 @@ export default function VoiceInterviewPage() {
     setIsAsrReady(false);
     setTimeout(() => {
       try {
-        wsRef.current = connectWebSocket(sessionId, wsUrl, createWebSocketHandlers());
+        const token = authStorage.getAccessToken();
+        const authenticatedUrl = token
+          ? `${wsUrl}${wsUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+          : wsUrl;
+        wsRef.current = connectWebSocket(sessionId, authenticatedUrl, createWebSocketHandlers());
       } catch (error) {
         setError('无法建立 WebSocket 连接: ' + (error instanceof Error ? error.message : '未知错误'));
         setConnectionStatus('disconnected');

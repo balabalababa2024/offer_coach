@@ -211,7 +211,7 @@ app:
     require-auth: ${APP_AUTH_REQUIRE:true}
     # 可匿名访问的路径（glob 模式，逗号分隔）
     # 注意：/api/auth 下只放 register/login/refresh；/me 和 /logout 需要认证
-    permit-all: /api/auth/register,/api/auth/login,/api/auth/refresh,/swagger-ui/**,/v3/api-docs/**,/actuator/health,/actuator/info,/api/resumes/health,/api/resumes/rewrite-modes
+    permit-all: /api/auth/register,/api/auth/login,/api/auth/refresh,/swagger-ui/**,/v3/api-docs/**,/actuator/health,/actuator/info,/api/resumes/health,/api/resumes/rewrite-modes,/ws/**
     # 管理端接口前缀，ROLE_ADMIN 专属
     admin-prefix: /api/admin/**
   resume:

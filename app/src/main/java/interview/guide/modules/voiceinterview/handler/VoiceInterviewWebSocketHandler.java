@@ -8,6 +8,7 @@ import interview.guide.modules.voiceinterview.dto.WebSocketSubtitleMessage;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
+import interview.guide.modules.voiceinterview.config.WebSocketAuthInterceptor;
 import interview.guide.modules.voiceinterview.service.QwenAsrService;
 import interview.guide.modules.voiceinterview.service.QwenTtsService;
 import interview.guide.modules.voiceinterview.service.DashscopeLlmService;
@@ -142,6 +143,23 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         String sessionId = extractSessionId(session);
+        String userId = (String) session.getAttributes()
+            .get(WebSocketAuthInterceptor.USER_ID_ATTRIBUTE);
+
+        VoiceInterviewSessionEntity interviewSession;
+        try {
+            interviewSession = interviewService.getSession(sessionId);
+        } catch (Exception e) {
+            log.warn("拒绝 WebSocket 连接，会话不存在: sessionId={}", sessionId);
+            session.close(CloseStatus.BAD_DATA);
+            return;
+        }
+        if (userId == null || !userId.equals(interviewSession.getUserId())) {
+            log.warn("拒绝 WebSocket 连接，用户与会话不匹配: sessionId={}, userId={}",
+                sessionId, userId);
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
 
         // Increase message size limits for audio streaming
         // 1 second of PCM audio @ 16kHz, 16-bit = ~32KB raw, ~42KB base64

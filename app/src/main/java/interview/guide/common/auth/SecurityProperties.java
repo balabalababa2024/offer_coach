@@ -18,7 +18,7 @@ public class SecurityProperties {
     private Jwt jwt = new Jwt();
     private Password password = new Password();
     private boolean requireAuth = true;
-    private String permitAll = "/api/auth/**,/swagger-ui/**,/v3/api-docs/**,/actuator/health,/actuator/info,/api/resumes/health,/api/resumes/rewrite-modes";
+    private String permitAll = "/api/auth/**,/swagger-ui/**,/v3/api-docs/**,/actuator/health,/actuator/info,/api/resumes/health,/api/resumes/rewrite-modes,/ws/**";
     private String adminPrefix = "/api/admin/**";
 
     public List<String> getPermitAllList() {

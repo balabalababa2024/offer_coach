@@ -20,6 +20,7 @@
 - JWT 注册 / 登录 / refresh / me
 - Spring Security 保护业务接口
 - 简历、语音面试、日程等数据按用户隔离
+- 语音 WebSocket 握手校验 JWT，并校验会话归属
 
 ### 简历
 

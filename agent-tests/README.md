@@ -43,6 +43,7 @@ agent-tests/
 | 冒烟 | `test_health.py` | 进程可达、依赖健康检查（依赖未启动自动跳过）、OpenAPI 文档（需登录） |
 | 认证层 | `test_auth.py` | 注册、重复注册、错误密码、登录、`/me`、无 token 401 |
 | 安全边界 | `test_security.py` | 受保护路由、JWT 篡改、跨用户日程 IDOR |
+| WebSocket 安全 | `test_ws_security.py` | 无 token 握手 401、跨用户会话 1008 拒绝 |
 | 基础业务层 | `test_basic_apis.py` | 简历/技能/日程列表接口可用 |
 | 日程增强 | `test_schedule.py` | 日程 JD / 简历字段持久化 |
 | 语音监考 | `test_proctoring.py` | 创建语音会话、上报离屏事件、抓拍、知情同意、删除清理 |

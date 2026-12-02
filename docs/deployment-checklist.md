@@ -17,6 +17,7 @@
 - [ ] MinIO/S3 Bucket 存在，访问策略正确
 - [ ] 生产环境 `ddl-auto=validate`，不依赖自动建表
 - [ ] 已建立数据库备份与恢复演练
+- [ ] 旧库升级已执行 `docker/postgres/migrations/*.sql`（含抓拍 PERIODIC 事件约束）
 - [ ] 抓拍/录音保留期符合隐私政策（默认 7 天）
 
 ## 语音与摄像头
@@ -25,6 +26,7 @@
 - [ ] 摄像头知情同意文案已上线，`user_consents` 可记录
 - [ ] 抓拍对象仅本人可访问，删除会话时联动删除
 - [ ] 语音 WebSocket 代理/超时配置正确
+- [ ] WebSocket 握手携带 JWT 且校验会话归属；生产启用 HTTPS，反向代理避免记录完整 URL（token 在 query 参数）
 - [ ] ASR/TTS 连通性在部署环境验证
 
 ## 发布前验证
