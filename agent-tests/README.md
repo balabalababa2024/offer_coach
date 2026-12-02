@@ -18,8 +18,10 @@ agent-tests/
     ├── test_health.py     # 健康检查 / 冒烟
     ├── test_auth.py       # 注册、登录、token、未授权访问
     ├── test_basic_apis.py # 简历、技能、日程列表
+    ├── test_schedule.py   # 日程 JD / 简历关联
     ├── test_proctoring.py # 语音会话、摄像头事件、抓拍、知情同意（slow）
-    └── test_audio_import.py # 录音上传、异步转写、列表、删除（slow）
+    ├── test_audio_import.py # 录音上传、异步转写、列表、删除（slow）
+    └── test_wrong_questions.py # 错题手动标记、排序、取消（slow）
 ```
 
 ## 覆盖方向
@@ -29,9 +31,11 @@ agent-tests/
 | 冒烟 | `test_health.py` | 进程可达、依赖健康检查（依赖未启动自动跳过）、OpenAPI 文档（需登录） |
 | 认证层 | `test_auth.py` | 注册、重复注册、错误密码、登录、`/me`、无 token 401 |
 | 基础业务层 | `test_basic_apis.py` | 简历/技能/日程列表接口可用 |
+| 日程增强 | `test_schedule.py` | 日程 JD / 简历字段持久化 |
 | 语音监考 | `test_proctoring.py` | 创建语音会话、上报离屏事件、抓拍、知情同意、删除清理 |
 | 录音导入 | `test_audio_import.py` | 上传音频、异步转写、列表、删除 |
-| 语音 / 复盘 | 待补 | 评估、错题清单 |
+| 错题清单 | `test_wrong_questions.py` | 手动标记、按次数/日期排序、取消标记 |
+| 语音 / 复盘 | 待补 | 自动评分聚合、评估详情 |
 
 ## 前置条件
 

@@ -1,6 +1,6 @@
 import {Link, Outlet, useLocation, useNavigate} from 'react-router-dom';
 import {motion} from 'framer-motion';
-import {Calendar, ChevronRight, FileAudio, FileStack, LogOut, Mic, Moon, Settings, Sparkles, Sun, Users, Wand2,} from 'lucide-react';
+import {BookX, Calendar, ChevronRight, FileAudio, FileStack, LogOut, Mic, Moon, Settings, Sparkles, Sun, Users, Wand2,} from 'lucide-react';
 import {useTheme} from '../hooks/useTheme';
 import {useAuth} from '../context/AuthContext';
 import {useState} from 'react';
@@ -86,6 +86,7 @@ export default function Layout() {
         { id: 'voice-interview', path: '/voice-interview', label: '语音面试', icon: Mic, description: '实时语音面试与复盘', onClick: openInterviewModal },
         { id: 'audio-import', path: '/audio-import', label: '录音复盘', icon: FileAudio, description: '导入外部录音，转写复盘' },
         { id: 'interviews', path: '/interviews', label: '面试记录', icon: Users, description: '查看面试历史与复盘' },
+        { id: 'wrong-questions', path: '/wrong-questions', label: '错题清单', icon: BookX, description: '按次数/日期复盘高频错题' },
         { id: 'interview-schedule', path: '/interview-schedule', label: '面试日程', icon: Calendar, description: '管理面试安排' },
       ],
     },

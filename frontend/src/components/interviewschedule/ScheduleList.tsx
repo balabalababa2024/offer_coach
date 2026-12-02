@@ -9,6 +9,7 @@ interface ScheduleListProps {
   interviews: InterviewSchedule[];
   onEdit: (interview: InterviewSchedule) => void;
   onDelete: (id: number) => void;
+  onStartMock: (interview: InterviewSchedule) => void;
   onStatusChange: (id: number, status: InterviewStatus) => void;
 }
 
@@ -16,6 +17,7 @@ export const ScheduleList: React.FC<ScheduleListProps> = ({
   interviews = [],
   onEdit,
   onDelete,
+  onStartMock,
   onStatusChange,
 }) => {
   const sortedInterviews = [...interviews].sort(
@@ -49,6 +51,7 @@ export const ScheduleList: React.FC<ScheduleListProps> = ({
             interview={interview}
             onEdit={() => onEdit(interview)}
             onDelete={() => onDelete(interview.id)}
+            onStartMock={() => onStartMock(interview)}
             onStatusChange={(status) => onStatusChange(interview.id, status)}
           />
         </motion.div>

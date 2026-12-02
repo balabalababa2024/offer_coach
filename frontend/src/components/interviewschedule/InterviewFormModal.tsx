@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { X, ChevronRight, ChevronLeft, AlertCircle, CheckCircle, Trash2 } from 'lucide-react';
 import type { InterviewFormData, ParseResponse, InterviewType } from '../../types/interviewSchedule';
 import { interviewScheduleApi } from '../../api/interviewSchedule';
+import { historyApi, type ResumeListItem } from '../../api/history';
 import dayjs from 'dayjs';
 
 interface InterviewFormModalProps {
@@ -41,6 +42,7 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
   const [parsing, setParsing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [resumes, setResumes] = useState<ResumeListItem[]>([]);
 
   const [formData, setFormData] = useState<InterviewFormData>(initialData || {
     companyName: '',
@@ -51,6 +53,8 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
     roundNumber: 1,
     interviewer: '',
     notes: '',
+    jdText: '',
+    resumeId: undefined,
   });
 
   // Reset state when modal opens or mode changes
@@ -69,7 +73,12 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
         roundNumber: 1,
         interviewer: '',
         notes: '',
+        jdText: '',
+        resumeId: undefined,
       });
+      historyApi.getResumes()
+        .then(setResumes)
+        .catch(() => setResumes([]));
     }
   }, [isOpen, mode, initialData]);
 
@@ -138,6 +147,8 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
       roundNumber: 1,
       interviewer: '',
       notes: '',
+      jdText: '',
+      resumeId: undefined,
     });
   };
 
@@ -345,6 +356,31 @@ export const InterviewFormModal: React.FC<InterviewFormModalProps> = ({
           onChange={(e) => handleFormChange('position', e.target.value)}
           required
           className="w-full px-4 py-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-400 dark:focus:border-primary-400 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 transition-all"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">关联简历（可选）</label>
+        <select
+          value={formData.resumeId ?? ''}
+          onChange={(e) => handleFormChange('resumeId', e.target.value ? Number(e.target.value) : undefined)}
+          className="w-full px-4 py-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-400 dark:focus:border-primary-400 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 transition-all"
+        >
+          <option value="">不关联简历</option>
+          {resumes.map(resume => (
+            <option key={resume.id} value={resume.id}>{resume.filename}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">目标岗位 JD（可选）</label>
+        <textarea
+          value={formData.jdText || ''}
+          onChange={(e) => handleFormChange('jdText', e.target.value)}
+          rows={4}
+          placeholder="粘贴目标岗位 JD，发起模拟面试时会作为针对性出题依据"
+          className="w-full px-4 py-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-400 dark:focus:border-primary-400 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 resize-none transition-all"
         />
       </div>
 

@@ -24,7 +24,7 @@ public class InterviewScheduleService {
 
     private static final String[] COPYABLE_FIELDS = {
         "companyName", "position", "interviewTime", "interviewType",
-        "meetingLink", "roundNumber", "interviewer", "notes"
+        "meetingLink", "roundNumber", "interviewer", "notes", "jdText", "resumeId"
     };
 
     @Transactional

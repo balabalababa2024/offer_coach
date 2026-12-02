@@ -1,6 +1,7 @@
 // frontend/src/pages/InterviewSchedulePage.tsx
 
 import React, { useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { View } from 'react-big-calendar';
 import dayjs from 'dayjs';
 import { useInterviewSchedule } from '../hooks/useInterviewSchedule';
@@ -13,6 +14,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import type { InterviewSchedule, InterviewFormData, InterviewStatus } from '../types/interviewSchedule';
 
 export const InterviewSchedulePage: React.FC = () => {
+  const navigate = useNavigate();
   const {
     interviews,
     loading,
@@ -32,6 +34,23 @@ export const InterviewSchedulePage: React.FC = () => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [interviewToDelete, setInterviewToDelete] = useState<number | null>(null);
+
+  const handleStartMock = (interview: InterviewSchedule) => {
+    navigate('/voice-interview', {
+      state: {
+        voiceConfig: {
+          skillId: 'java-backend',
+          difficulty: 'mid',
+          techEnabled: true,
+          projectEnabled: true,
+          hrEnabled: true,
+          plannedDuration: 30,
+          resumeId: interview.resumeId,
+          customJdText: interview.jdText,
+        },
+      },
+    });
+  };
 
   const handleAddClick = useCallback(() => {
     setModalMode('create');
@@ -176,6 +195,7 @@ export const InterviewSchedulePage: React.FC = () => {
           interviews={interviews}
           onEdit={handleEditClick}
           onDelete={handleDeleteClick}
+          onStartMock={handleStartMock}
           onStatusChange={handleStatusChange}
         />
       ) : (

@@ -17,6 +17,7 @@ const InterviewHistoryPage = lazy(() => import('./pages/InterviewHistoryPage'));
 const VoiceInterviewPage = lazy(() => import('./pages/VoiceInterviewPage'));
 const VoiceInterviewEvaluationPage = lazy(() => import('./pages/VoiceInterviewEvaluationPage'));
 const AudioImportPage = lazy(() => import('./pages/AudioImportPage'));
+const WrongQuestionsPage = lazy(() => import('./pages/WrongQuestionsPage'));
 const InterviewSchedulePage = lazy(() => import('./pages/InterviewSchedulePage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const ResumeRewritePage = lazy(() => import('./pages/ResumeRewritePage'));
@@ -116,6 +117,9 @@ function App() {
 
             {/* 面试记录列表 */}
             <Route path="interviews" element={<InterviewHistoryWrapper />} />
+
+            {/* 错题清单 */}
+            <Route path="wrong-questions" element={<WrongQuestionsPage />} />
 
             {/* 语音面试 */}
             <Route path="voice-interview" element={<VoiceInterviewPageWrapper />} />

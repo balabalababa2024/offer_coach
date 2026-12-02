@@ -16,6 +16,8 @@ public class InterviewScheduleDTO {
     private Integer roundNumber;
     private String interviewer;
     private String notes;
+    private String jdText;
+    private Long resumeId;
     private InterviewStatus status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

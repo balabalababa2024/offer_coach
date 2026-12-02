@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Edit2, Trash2, ExternalLink } from 'lucide-react';
+import { Edit2, Trash2, ExternalLink, Mic } from 'lucide-react';
 import dayjs from 'dayjs';
 import type { InterviewSchedule, InterviewStatus } from '../../types/interviewSchedule';
 
@@ -10,6 +10,7 @@ interface InterviewListItemProps {
   interview: InterviewSchedule;
   onEdit: () => void;
   onDelete: () => void;
+  onStartMock: () => void;
   onStatusChange: (status: InterviewStatus) => void;
 }
 
@@ -42,6 +43,7 @@ export const InterviewListItem: React.FC<InterviewListItemProps> = ({
   interview,
   onEdit,
   onDelete,
+  onStartMock,
   onStatusChange,
 }) => {
   return (
@@ -101,6 +103,15 @@ export const InterviewListItem: React.FC<InterviewListItemProps> = ({
         </div>
 
         <div className="flex gap-2">
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={onStartMock}
+            className="p-2.5 text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-500/10 dark:hover:bg-primary-500/20 rounded-xl hover:shadow-lg hover:shadow-primary-500/20 transition-all"
+            title="发起模拟面试"
+          >
+            <Mic className="w-5 h-5" />
+          </motion.button>
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}

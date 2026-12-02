@@ -1,17 +1,18 @@
 import {useMemo, useState} from 'react';
 import {AnimatePresence, motion} from 'framer-motion';
-import {Clock} from 'lucide-react';
+import {Clock, Flag} from 'lucide-react';
 import {getScoreColor} from '../utils/score';
 import type {InterviewDetail} from '../api/history';
 
 interface InterviewDetailPanelProps {
   interview: InterviewDetail;
+  onMarkWrong?: (questionIndex: number, question: string, category: string | null) => void;
 }
 
 /**
  * 面试详情面板组件
  */
-export default function InterviewDetailPanel({ interview }: InterviewDetailPanelProps) {
+export default function InterviewDetailPanel({ interview, onMarkWrong }: InterviewDetailPanelProps) {
   // 默认展开所有题目
   const [expandedQuestions, setExpandedQuestions] = useState<Set<number>>(() => {
     const allIndices = new Set<number>();
@@ -88,6 +89,7 @@ export default function InterviewDetailPanel({ interview }: InterviewDetailPanel
         emptyHint={isInProgress ? '还没有作答任何题目，继续面试后再回来查看。' : undefined}
         expandedQuestions={expandedQuestions}
         toggleQuestion={toggleQuestion}
+        onMarkWrong={onMarkWrong}
       />
     </motion.div>
   );
@@ -235,13 +237,15 @@ function QuestionsSection({
   showScore,
   emptyHint,
   expandedQuestions,
-  toggleQuestion
+  toggleQuestion,
+  onMarkWrong
 }: {
   answers: any[];
   showScore: boolean;
   emptyHint?: string;
   expandedQuestions: Set<number>;
   toggleQuestion: (index: number) => void;
+  onMarkWrong?: (questionIndex: number, question: string, category: string | null) => void;
 }) {
   return (
     <div>
@@ -266,6 +270,7 @@ function QuestionsSection({
               showScore={showScore}
               isExpanded={expandedQuestions.has(idx)}
               onToggle={() => toggleQuestion(idx)}
+              onMarkWrong={onMarkWrong}
             />
           ))}
         </div>
@@ -280,13 +285,15 @@ function QuestionCard({
   index,
   showScore,
   isExpanded,
-  onToggle
+  onToggle,
+  onMarkWrong
 }: {
   answer: any;
   index: number;
   showScore: boolean;
   isExpanded: boolean;
   onToggle: () => void;
+  onMarkWrong?: (questionIndex: number, question: string, category: string | null) => void;
 }) {
   return (
       <motion.div
@@ -313,6 +320,20 @@ function QuestionCard({
             <span className={`font-semibold ${getScoreColor(answer.score ?? 0, [80, 60])}`}>
               得分: {answer.score ?? 0}
             </span>
+          )}
+          {onMarkWrong && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMarkWrong(answer.questionIndex, answer.question, answer.category ?? null);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-400 hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-amber-900/20 dark:hover:text-amber-300"
+              title="标记为错题"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              标记错题
+            </button>
           )}
         </div>
           <motion.svg

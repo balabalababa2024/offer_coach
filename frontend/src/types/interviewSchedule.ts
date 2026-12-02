@@ -14,6 +14,8 @@ export interface InterviewSchedule {
   roundNumber: number;
   interviewer?: string;
   notes?: string;
+  jdText?: string;
+  resumeId?: number;
   status: InterviewStatus;
   createdAt: string;
   updatedAt: string;
@@ -28,6 +30,8 @@ export interface CreateInterviewRequest {
   roundNumber?: number;
   interviewer?: string;
   notes?: string;
+  jdText?: string;
+  resumeId?: number;
 }
 
 export interface ParseRequest {

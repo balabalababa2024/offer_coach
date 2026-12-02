@@ -35,6 +35,14 @@ public class InterviewScheduleEntity {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
+    /** 目标岗位 JD，用于发起针对性模拟面试 */
+    @Column(name = "jd_text", columnDefinition = "TEXT")
+    private String jdText;
+
+    /** 关联的简历 ID */
+    @Column(name = "resume_id")
+    private Long resumeId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private InterviewStatus status = InterviewStatus.PENDING;

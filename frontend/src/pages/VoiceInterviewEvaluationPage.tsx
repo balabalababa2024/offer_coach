@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { EvaluationStatusResponse, VoiceEvaluationDetail, voiceInterviewApi } from '../api/voiceInterview';
 import InterviewDetailPanel from '../components/InterviewDetailPanel';
+import { wrongQuestionApi } from '../api/wrongQuestions';
 import type { InterviewDetail } from '../api/history';
 
 export default function VoiceInterviewEvaluationPage() {
@@ -177,6 +178,19 @@ export default function VoiceInterviewEvaluationPage() {
     return null;
   }
 
+  const handleMarkWrong = async (
+    questionIndex: number,
+    question: string,
+    category: string | null
+  ) => {
+    try {
+      await wrongQuestionApi.mark(evaluation.sessionId, questionIndex, question, category);
+      alert('已加入错题清单');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : '标记失败');
+    }
+  };
+
   return (
     <div className="pb-10">
       <div className="max-w-6xl mx-auto">
@@ -214,7 +228,7 @@ export default function VoiceInterviewEvaluationPage() {
             </p>
           </div>
         )}
-        <InterviewDetailPanel interview={interviewDetail} />
+        <InterviewDetailPanel interview={interviewDetail} onMarkWrong={handleMarkWrong} />
       </div>
     </div>
   );

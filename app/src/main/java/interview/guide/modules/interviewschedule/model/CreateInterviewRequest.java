@@ -26,4 +26,8 @@ public class CreateInterviewRequest {
     private String interviewer;
 
     private String notes;
+
+    private String jdText;
+
+    private Long resumeId;
 }
