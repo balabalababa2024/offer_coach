@@ -90,6 +90,10 @@ spring:
 
 # Application custom configuration
 app:
+  transcription:
+    provider: ${APP_TRANSCRIPTION_PROVIDER:mock}
+    whisper-url: ${APP_TRANSCRIPTION_WHISPER_URL:http://localhost:8090}
+    timeout-seconds: ${APP_TRANSCRIPTION_TIMEOUT_SECONDS:300}
   proctoring:
     enabled: ${APP_PROCTORING_ENABLED:true}
     absence-seconds: ${APP_PROCTORING_ABSENCE_SECONDS:3}

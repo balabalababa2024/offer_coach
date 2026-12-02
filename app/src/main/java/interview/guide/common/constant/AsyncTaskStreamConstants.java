@@ -141,4 +141,11 @@ public final class AsyncTaskStreamConstants {
      * 语音面试会话ID字段
      */
     public static final String FIELD_VOICE_SESSION_ID = "voiceSessionId";
+
+    // ========== 录音转写 Stream 配置 ==========
+
+    public static final String AUDIO_TRANSCRIBE_STREAM_KEY = "audio:transcribe:stream";
+    public static final String AUDIO_TRANSCRIBE_GROUP_NAME = "audio-transcribe-group";
+    public static final String AUDIO_TRANSCRIBE_CONSUMER_PREFIX = "audio-transcribe-consumer-";
+    public static final String FIELD_AUDIO_IMPORT_ID = "audioImportId";
 }

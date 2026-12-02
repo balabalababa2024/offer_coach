@@ -70,6 +70,11 @@ public enum ErrorCode {
     VOICE_EVALUATION_FAILED(10004, "语音面试评估失败"),
     VOICE_EVALUATION_NOT_FOUND(10006, "语音面试评估结果不存在"),
 
+    // ========== 录音导入模块错误 12xxx ==========
+    AUDIO_IMPORT_NOT_FOUND(12001, "录音导入记录不存在"),
+    AUDIO_FILE_TYPE_NOT_SUPPORTED(12002, "不支持的音频格式"),
+    AUDIO_TRANSCRIPTION_FAILED(12003, "音频转写失败"),
+
     // ========== Provider管理模块错误 11xxx ==========
     PROVIDER_NOT_FOUND(11001, "LLM Provider 不存在"),
     PROVIDER_ALREADY_EXISTS(11002, "LLM Provider 已存在"),

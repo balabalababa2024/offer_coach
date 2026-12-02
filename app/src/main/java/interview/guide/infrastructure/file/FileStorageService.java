@@ -95,6 +95,17 @@ public class FileStorageService {
     }
 
     /**
+     * 上传外部录音导入文件。
+     * 路径：audio-imports/{userId}/{date}/{uuid}_{filename}
+     */
+    public String uploadAudio(MultipartFile file, String userId) {
+        String safeUser = (userId == null || userId.isBlank())
+            ? "unknown"
+            : userId.replaceAll("[^a-zA-Z0-9_-]", "_");
+        return uploadFile(file, "audio-imports/" + safeUser);
+    }
+
+    /**
      * 按存储 key 删除对象（供保留期清理使用）。
      */
     public void deleteObject(String fileKey) {

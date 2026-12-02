@@ -18,7 +18,8 @@ agent-tests/
     ├── test_health.py     # 健康检查 / 冒烟
     ├── test_auth.py       # 注册、登录、token、未授权访问
     ├── test_basic_apis.py # 简历、技能、日程列表
-    └── test_proctoring.py # 语音会话、摄像头事件、抓拍、知情同意（slow）
+    ├── test_proctoring.py # 语音会话、摄像头事件、抓拍、知情同意（slow）
+    └── test_audio_import.py # 录音上传、异步转写、列表、删除（slow）
 ```
 
 ## 覆盖方向
@@ -29,13 +30,14 @@ agent-tests/
 | 认证层 | `test_auth.py` | 注册、重复注册、错误密码、登录、`/me`、无 token 401 |
 | 基础业务层 | `test_basic_apis.py` | 简历/技能/日程列表接口可用 |
 | 语音监考 | `test_proctoring.py` | 创建语音会话、上报离屏事件、抓拍、知情同意、删除清理 |
-| 语音 / 复盘 | 待补 | 评估、错题清单、录音导入 |
+| 录音导入 | `test_audio_import.py` | 上传音频、异步转写、列表、删除 |
+| 语音 / 复盘 | 待补 | 评估、错题清单 |
 
 ## 前置条件
 
 - 后端已启动：`http://localhost:8080`
 - 依赖服务可用：PostgreSQL、Redis、MinIO
-- 语音监考用例需要 Redis（会话缓存）与 MinIO（抓拍存储）
+- 语音监考 / 录音导入用例需要 Redis 与 MinIO
 - 语音/复盘用例后续需要可用的 LLM Provider，或使用 Mock LLM
 - Python 3.10+
 
@@ -113,6 +115,6 @@ BASE_URL=http://localhost:8080 pytest -m "not slow"
 
 - 前端 UI / 浏览器测试
 - 语音评估 / 复盘（待补）
-- 录音导入（待开发）
+- 错题清单（待开发）
 - 知识库向量化 / RAG（已移除）
 - LLM 输出质量的断言（当前只验证接口结构）

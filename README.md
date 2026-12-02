@@ -36,6 +36,15 @@
 - 人脸检测使用 MediaPipe FaceLandmarker，WASM 与模型随仓库放在 `frontend/public/mediapipe` 和 `frontend/public/models`，离线可用
 - 面试完成后异步生成评估与复盘
 
+### 录音复盘
+
+- 上传外部面试录音（mp3 / wav / m4a / aac / ogg / webm / flac，最大 50MB）
+- Redis Stream 异步转写，前端轮询状态
+- 默认 Mock 转写，可切换本地 Whisper 服务
+- 真实转写需启动 `asr-service/` 并配置 `APP_TRANSCRIPTION_PROVIDER=whisper`
+- 转写结果落库、按用户隔离、支持删除
+- 在录音复盘页查看、复制转写文本
+
 ### 面试记录与复盘
 
 - 语音面试历史
@@ -126,6 +135,27 @@ pnpm dev
 
 首次使用请在登录页注册新账号。语音面试需要先在「设置 → 模型服务」配置可用的聊天模型，并确保 `.env` 中语音 Key 可用。
 
+### 7. 可选：本地 Whisper 转写
+
+录音复盘默认使用 Mock 转写，不依赖外部服务。需要真实转写时：
+
+```bash
+cd asr-service
+python -m venv .venv
+source .venv/Scripts/activate
+pip install -r requirements.txt
+python app.py
+```
+
+然后在 `.env` 中设置：
+
+```bash
+APP_TRANSCRIPTION_PROVIDER=whisper
+APP_TRANSCRIPTION_WHISPER_URL=http://localhost:8090
+```
+
+并重启后端。详见 [asr-service/README.md](asr-service/README.md)。
+
 ## 测试
 
 ```bash
@@ -137,6 +167,9 @@ cd frontend && pnpm build
 
 # API 自动化测试（需要后端已启动）
 cd agent-tests && pytest -m "not slow"
+
+# 需要 Redis + MinIO 的慢用例（语音监考、录音导入）
+cd agent-tests && pytest -m slow
 ```
 
 API 测试覆盖：
@@ -154,6 +187,8 @@ API 测试覆盖：
 - JWT 认证与多用户数据隔离
 - 语音优先的产品裁剪（移除文字面试、知识库/问答）
 - 面试记录与复盘链路
+- 摄像头监考、行为分与知情同意
+- 外部录音导入与 Whisper 转写
 - 暖黄绿视觉体系
 - Mock LLM 与 API 自动化测试
 - 生产 profile、异步任务可靠性、统一异常处理
@@ -171,6 +206,7 @@ app/                         Spring Boot 后端
     skills/                  面试方向定义
 frontend/                    React 前端
 agent-tests/                 pytest API 测试 + Mock LLM
+asr-service/                 可选本地 Whisper 转写服务
 docker/                      数据库初始化脚本
 ```
 
@@ -180,7 +216,7 @@ docker/                      数据库初始化脚本
 - [x] 暖黄绿主题基础
 - [x] 语音面试摄像头抓拍与离屏检测
 - [x] 行为分（专注度）并入综合评分
-- [ ] 外部录音导入与转写
+- [x] 外部录音导入与转写（Mock / Whisper Provider）
 - [ ] 面试日程关联 JD / 简历、一键模拟
 - [ ] 错题清单（按错误次数 / 日期排序）
 - [ ] CI、安全测试、E2E、性能冒烟
